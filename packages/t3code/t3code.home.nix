@@ -67,8 +67,6 @@ in
       '';
     };
 
-    # T3 Code registers its own t3code:// handler. A second one makes the desktop portal
-    # ask which app to use, which stalls browser sign-in.
     xdg.desktopEntries.t3code-local = {
       name = "T3 Code";
       exec = "${launcherPath} %U";

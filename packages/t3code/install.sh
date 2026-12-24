@@ -24,17 +24,17 @@ find_release() {
 
   if [ -n "$version" ]; then
     curl --fail --silent --show-error --location \
-      "https://api.github.com/repos/pingdotgg/t3code/releases/tags/v$version" \
-      || fail "Could not retrieve release v$version."
+      "https://api.github.com/repos/pingdotgg/t3code/releases/tags/v$version" ||
+      fail "Could not retrieve release v$version."
     return
   fi
 
   while true; do
     releases="$(curl --fail --silent --show-error --location \
-      "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=$page")" \
-      || fail "Could not retrieve the release index."
-    jq -e 'type == "array"' >/dev/null <<< "$releases" \
-      || fail "The release index is not a JSON array."
+      "https://api.github.com/repos/pingdotgg/t3code/releases?per_page=100&page=$page")" ||
+      fail "Could not retrieve the release index."
+    jq -e 'type == "array"' >/dev/null <<<"$releases" ||
+      fail "The release index is not a JSON array."
     release="$(jq -c --arg channel "$channel" '
       [.[] | select(.draft == false) | select(
         if $channel == "stable" then
@@ -43,14 +43,14 @@ find_release() {
           (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]{8}\\.[0-9]+$"))
         end
       )] | sort_by(.published_at) | last // empty
-    ' <<< "$releases")" || fail "Could not select a release."
+    ' <<<"$releases")" || fail "Could not select a release."
 
     if [ -n "$release" ]; then
       printf '%s\n' "$release"
       return
     fi
 
-    if [ "$(jq 'length' <<< "$releases")" -lt 100 ]; then
+    if [ "$(jq 'length' <<<"$releases")" -lt 100 ]; then
       fail "No $channel release was found."
     fi
 
@@ -74,17 +74,17 @@ install_desktop() {
   release="$(find_release)"
   asset="$(jq -ce --arg suffix "-$architecture.AppImage" '
     .assets[] | select(.name | startswith("T3-Code-") and endswith($suffix))
-  ' <<< "$release")" || fail "The release has no AppImage for $architecture."
-  url="$(jq -er '.browser_download_url' <<< "$asset")"
-  digest="$(jq -er '.digest' <<< "$asset")" \
-    || fail "The release does not provide an AppImage SHA-256 digest."
+  ' <<<"$release")" || fail "The release has no AppImage for $architecture."
+  url="$(jq -er '.browser_download_url' <<<"$asset")"
+  digest="$(jq -er '.digest' <<<"$asset")" ||
+    fail "The release does not provide an AppImage SHA-256 digest."
 
-  [[ "$url" == https://github.com/pingdotgg/t3code/releases/download/* ]] \
-    || fail "The AppImage download URL is not an upstream release."
-  [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] \
-    || fail "The release does not provide an AppImage SHA-256 digest."
+  [[ "$url" == https://github.com/pingdotgg/t3code/releases/download/* ]] ||
+    fail "The AppImage download URL is not an upstream release."
+  [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] ||
+    fail "The release does not provide an AppImage SHA-256 digest."
 
-  printf 'Downloading T3 Code %s...\n' "$(jq -r '.tag_name' <<< "$release")"
+  printf 'Downloading T3 Code %s...\n' "$(jq -r '.tag_name' <<<"$release")"
   curl --fail --show-error --location "$url" -o "$staging_directory/T3-Code.AppImage"
   expected="${digest#sha256:}"
   actual="$(sha256sum "$staging_directory/T3-Code.AppImage")"
@@ -119,7 +119,7 @@ for argument in "$@"; do
 done
 
 case "$channel" in
-  stable|nightly) ;;
+  stable | nightly) ;;
   *) fail "T3CODE_CHANNEL must be stable or nightly." ;;
 esac
 

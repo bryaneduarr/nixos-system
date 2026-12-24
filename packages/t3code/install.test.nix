@@ -13,7 +13,7 @@ let
   check = pkgs.runCommand "t3code-install-test" {
     nativeBuildInputs = [ pkgs.jq ];
     installer = pkgs.lib.getExe installer;
-  } (builtins.readFile ./install-test-harness.sh + builtins.readFile ./install.test.sh);
+  } (builtins.readFile ./install.test.sh);
 in
 assert installer.name == "t3code-install";
 assert builtins.readFile "${check}" == "passed\n";
