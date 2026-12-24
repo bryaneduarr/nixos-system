@@ -27,7 +27,7 @@ return {
         },
       },
       files = {
-        prompt = "Files❯ ",
+        prompt = "Files\u{276f} ",
         multiprocess = true,
         file_icons = true,
         color_icons = true,
@@ -35,8 +35,8 @@ return {
         fd_opts = "--color=never --type f --type l --hidden --no-ignore --exclude .git --exclude node_modules --exclude .turbo --exclude dist --exclude .next --exclude build --exclude out",
       },
       grep = {
-        prompt = "Rg❯ ",
-        input_prompt = "Grep For❯ ",
+        prompt = "Rg\u{276f} ",
+        input_prompt = "Grep For\u{276f} ",
         multiprocess = true,
         git_icons = true,
         file_icons = true,
@@ -44,7 +44,7 @@ return {
         rg_opts = '--column --line-number --no-heading --color=always --smart-case --max-columns=4096 --hidden --follow --glob "!.git/" --glob "!node_modules/" --glob "!.next/" --glob "!.obsidian/" --glob "!.smart-env/"',
       },
       buffers = {
-        prompt = "Buffers❯ ",
+        prompt = "Buffers\u{276f} ",
         file_icons = true,
         color_icons = true,
         sort_lastused = true,
@@ -59,25 +59,25 @@ return {
       },
       git = {
         status = {
-          prompt = "GitStatus❯ ",
+          prompt = "GitStatus\u{276f} ",
           preview_pager = "delta --width=$COLUMNS",
         },
         commits = {
-          prompt = "Commits❯ ",
+          prompt = "Commits\u{276f} ",
           preview_pager = "delta --width=$COLUMNS",
         },
       },
       oldfiles = {
-        prompt = "History❯ ",
+        prompt = "History\u{276f} ",
         cwd_only = false,
         stat_file = true,
         include_current_session = true,
       },
       keymaps = {
-        prompt = "Keymaps❯ ",
+        prompt = "Keymaps\u{276f} ",
       },
       colorschemes = {
-        prompt = "Colorschemes❯ ",
+        prompt = "Colorschemes\u{276f} ",
         live_preview = true,
         actions = {
           ["default"] = function(selected)
@@ -86,7 +86,7 @@ return {
         },
       },
       complete_path = {
-        prompt = "Path❯ ",
+        prompt = "Path\u{276f} ",
         file_icons = true,
         color_icons = true,
         git_icons = true,

@@ -1,4 +1,4 @@
-local lsp_progress = require("config.statusline.lsp-progress")
+local lsp_progress = require("config.lsp-progress")
 local mini_icons = require("mini.icons")
 
 local M = {}
@@ -83,7 +83,6 @@ local function git_status()
   return string.format("%s [%s]", git.head, table.concat(changes, " "))
 end
 
--- Reused in insert mode so the counts do not flicker while typing.
 local last_diagnostics = ""
 
 local function diagnostics()
