@@ -29,7 +29,6 @@ let
     buildPhase = ''
       runHook preBuild
       export HOME="$TMPDIR"
-      # Transcript color tests expect the truecolor terminal Pi runs in.
       export COLORTERM=truecolor
       export BUN_INSTALL_CACHE_DIR="$TMPDIR/bun-cache"
       bun install --frozen-lockfile --ignore-scripts --no-progress --cpu='*' --os=linux
@@ -45,7 +44,6 @@ let
 
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
-    # Installing packages for every CPU keeps this hash identical on x86_64 and aarch64.
     outputHash = "sha256-O3bFTomJka/7m/SJDbWUlJ7+H61/VhglS10F7FeS12g=";
   };
 in
@@ -77,10 +75,8 @@ stdenvNoCC.mkDerivation {
   buildPhase = ''
     runHook preBuild
     export HOME="$TMPDIR"
-    # Transcript color tests expect the truecolor terminal Pi runs in.
     export COLORTERM=truecolor
     ln -s ${dependencies}/node_modules node_modules
-    # Mirrors the package.json check script; the sandbox has no /usr/bin/env for knip's shebang.
     tsc --noEmit
     biome ci .
     node node_modules/.bin/knip
