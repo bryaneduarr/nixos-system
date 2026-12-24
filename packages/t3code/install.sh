@@ -40,7 +40,7 @@ find_release() {
         if $channel == "stable" then
           (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))
         else
-          (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-nightly\\.[0-9]{8}\\.[0-9]+$"))
+          (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+-\($channel)\\.[0-9]{8}\\.[0-9]+$"))
         end
       )] | sort_by(.published_at) | last // empty
     ' <<<"$releases")" || fail "Could not select a release."
@@ -119,12 +119,12 @@ for argument in "$@"; do
 done
 
 case "$channel" in
-  stable | nightly) ;;
-  *) fail "T3CODE_CHANNEL must be stable or nightly." ;;
+  stable | nightly | preview) ;;
+  *) fail "T3CODE_CHANNEL must be stable, nightly or preview." ;;
 esac
 
-if [ -n "$version" ] && [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-nightly\.[0-9]{8}\.[0-9]+)?$ ]]; then
-  fail "T3CODE_VERSION must be a stable or nightly release version."
+if [ -n "$version" ] && [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(nightly|preview)\.[0-9]{8}\.[0-9]+)?$ ]]; then
+  fail "T3CODE_VERSION must be a release version."
 fi
 
 install -d "$app_directory"
