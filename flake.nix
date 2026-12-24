@@ -36,6 +36,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       yazi-plugins,
@@ -139,15 +140,17 @@
         '';
       };
 
-      # aarch64 checks run only on aarch64 machines; nothing emulates them.
       checks = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          ruleAuditChecks = pkgs.callPackage ./scripts/rule-audit/rule-audit-checks.nix {
+            repository = self;
+          };
         in
         {
           pi = pkgs.callPackage ./packages/pi/pi-check/pi-check.nix { };
-          rule-audit = pkgs.callPackage ./scripts/rule-audit/rule-audit-check.nix { };
+          inherit (ruleAuditChecks) rule-audit repository-rules;
         }
       );
 

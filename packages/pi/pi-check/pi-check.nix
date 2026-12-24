@@ -81,7 +81,6 @@ stdenvNoCC.mkDerivation {
     biome ci .
     node node_modules/.bin/knip
     bun test
-    rule-audit . ${../../../.agents/rules/pi-rule-audit.md}
     runHook postBuild
   '';
 

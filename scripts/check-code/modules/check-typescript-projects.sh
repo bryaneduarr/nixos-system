@@ -1,6 +1,5 @@
 readonly TYPESCRIPT_EXTENSIONS=(ts tsx mts cts js jsx mjs cjs)
 readonly LOCAL_KNIP_COMMAND="node_modules/.bin/knip"
-readonly RULE_AUDIT_RULES_DIRECTORY=".agents/rules"
 
 check_typescript_project() {
   local project="$1"
@@ -21,14 +20,6 @@ check_typescript_project() {
 
   if [[ $has_installed_dependencies == true && -e "$project/knip.json" ]]; then
     run_check "knip $project" run_in_directory "$project" "$LOCAL_KNIP_COMMAND"
-  fi
-
-  local exceptions_file
-  exceptions_file="$RULE_AUDIT_RULES_DIRECTORY/$(basename "$project")-rule-audit.md"
-  if [[ -e "$exceptions_file" ]]; then
-    run_check "rule-audit $project" rule-audit "$project" "$exceptions_file"
-  else
-    run_check "rule-audit $project" rule-audit "$project"
   fi
 }
 
