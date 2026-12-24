@@ -15,6 +15,7 @@ let
       pkgs.coreutils
       pkgs.bash
       pkgs.git
+      pkgs.gnugrep
       pkgs.jq
       pkgs.util-linux
     ];
@@ -31,7 +32,11 @@ let
         "tree-sitter-cli"
       ];
     };
-    text = builtins.readFile ./bun-global-tools.sh;
+    text = ''
+      unused_variants_filter=${./unused-variants.jq}
+      ${builtins.readFile ./install-global-packages.sh}
+      ${builtins.readFile ./bun-global-tools.sh}
+    '';
   };
 in
 {
