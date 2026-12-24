@@ -1,5 +1,5 @@
-import type { ExtensionAPI, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 import "./fast-mode-stream.test-double.ts";
+import type { ExtensionAPI, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
 
 interface FakeModel {
   api: string;
@@ -96,7 +96,6 @@ export function createFastModeRuntime() {
       },
     },
   };
-  // The fake implements only the ExtensionAPI members this extension calls.
   extension({
     on: (event: string, handler: FakeEventHandler) => handlers.set(event, handler),
     registerProvider: (_name: string, config: ProviderConfig) => providers.set(config),

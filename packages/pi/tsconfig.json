@@ -13,9 +13,7 @@
     "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "paths": {
-      "pi-powerline-footer/theme.ts": [
-        "./agent-configuration/extensions/codex-fast-mode/types/pi-powerline-footer/theme.d.ts"
-      ]
+      "pi-powerline-footer/theme.ts": ["./agent-configuration/extensions/codex-fast-mode/powerline-theme.d.ts"]
     }
   },
   "include": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts"]

@@ -1,8 +1,14 @@
-import { type Api, clampThinkingLevel, type Model } from "@earendil-works/pi-ai";
+import { type Api, clampThinkingLevel, type Model, type TranscriptContext } from "@earendil-works/pi-ai";
 import { stream, streamSimple } from "@earendil-works/pi-ai/api/openai-codex-responses";
 import { buildBaseOptions } from "@earendil-works/pi-ai/api/simple-options";
-import { CODEX_RESPONSES_API, PRIORITY_SERVICE_TIER } from "../../constants/codex/codex.constant.ts";
-import type { FastModeStreamRequest } from "../../types/fast-mode/fast-mode-stream-request.interface.ts";
+import { CODEX_RESPONSES_API, PRIORITY_SERVICE_TIER } from "./codex-models.ts";
+
+interface FastModeStreamRequest {
+  readonly model: Model<Api>;
+  readonly context: TranscriptContext;
+  readonly options: Parameters<typeof streamSimple>[2];
+  readonly isFastModeActive: boolean;
+}
 
 function isCodexResponsesModel(model: Model<Api>): model is Model<"openai-codex-responses"> {
   return model.api === CODEX_RESPONSES_API;

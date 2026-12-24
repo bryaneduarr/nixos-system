@@ -2,7 +2,6 @@
 let
   contextCapTokens = 300000;
   keepRecentTokens = 60000;
-  # Pi compacts above contextWindow - reserveTokens and matches overrides by exact provider/model keys.
   largeContextWindows = {
     "claude-bridge/claude-fable-5" = 1000000;
     "claude-bridge/claude-fable-5-1" = 1000000;

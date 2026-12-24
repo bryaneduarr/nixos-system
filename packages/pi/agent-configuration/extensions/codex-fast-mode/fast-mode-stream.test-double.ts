@@ -1,6 +1,6 @@
 import { mock } from "bun:test";
 
-export interface RecordedRequest {
+interface RecordedRequest {
   readonly fast: boolean;
   readonly options: Record<string, unknown>;
 }
