@@ -1,4 +1,3 @@
-import { StringEnum } from "@earendil-works/pi-ai";
 import { type TSchema, Type } from "typebox";
 import { TASK_ROLES } from "../../../../constants/subagents/roles/roles.constant.ts";
 
@@ -71,7 +70,7 @@ export const TaskProgressSchema = Type.Object({
   /** Title the parent gave the task. */
   title: Type.String(),
   /** Role the worker runs with. */
-  role: StringEnum(TASK_ROLES),
+  role: Type.Enum(TASK_ROLES, { type: "string" }),
   /** Tools the worker may call. */
   tools: Type.Array(Type.String()),
   /** Approved verification commands for the worker. */

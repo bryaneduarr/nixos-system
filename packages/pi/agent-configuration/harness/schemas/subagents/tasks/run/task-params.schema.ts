@@ -1,4 +1,3 @@
-import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { SUBAGENT_TOOLS, TASK_ROLES } from "../../../../constants/subagents/roles/roles.constant.ts";
 import { REASONING_LEVELS } from "../../../../constants/subagents/tasks/model/reasoning.constant.ts";
@@ -22,7 +21,8 @@ export const TaskParams = Type.Object({
   }),
   /** Role that selects the worker's instructions and default tools. */
   role: Type.Optional(
-    StringEnum(TASK_ROLES, {
+    Type.Enum(TASK_ROLES, {
+      type: "string",
       description: "Worker role. Defaults to the legacy generic task behavior when omitted.",
     }),
   ),
@@ -40,14 +40,16 @@ export const TaskParams = Type.Object({
   ),
   /** Reasoning level for the worker. */
   reasoning: Type.Optional(
-    StringEnum(REASONING_LEVELS, {
+    Type.Enum(REASONING_LEVELS, {
+      type: "string",
       description: "Optional reasoning level. Defaults to the current level.",
     }),
   ),
   /** Tools the worker may call. */
   tools: Type.Optional(
     Type.Array(
-      StringEnum(SUBAGENT_TOOLS, {
+      Type.Enum(SUBAGENT_TOOLS, {
+        type: "string",
         description: "Exact tools this worker may call. The selected role can reject incompatible tools.",
       }),
       {

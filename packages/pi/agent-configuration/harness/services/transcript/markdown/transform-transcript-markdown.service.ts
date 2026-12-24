@@ -13,6 +13,10 @@ export function transformTranscriptMarkdown(markdown: string, context: MarkdownT
     case "assistant":
       // Some providers repeat the error as reply text; the API error preview already shows it.
       return isRecordedApiErrorText(markdown) ? "" : presentAssistantMarkdown(markdown);
+    case "custom":
+    case "summary":
+    case "changelog":
+      return markdown;
     default: {
       const unhandledMessageType: never = context.messageType;
       return unhandledMessageType;

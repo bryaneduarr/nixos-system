@@ -33,6 +33,7 @@ export function createRecordingExtensionApi(): RecordingExtensionApi {
     sendMessage: unavailable,
     sendUserMessage: unavailable,
     appendEntry: unavailable,
+    appendUsage: unavailable,
     setSessionName: unavailable,
     getSessionName: unavailable,
     setLabel: unavailable,
@@ -51,6 +52,8 @@ export function createRecordingExtensionApi(): RecordingExtensionApi {
     registerMcpServer: (name) => record("mcp-server", name),
     unregisterMcpServer: unavailable,
     getMcpServers: () => [],
+    registerPendingNamespace: unavailable,
+    getPendingNamespaces: () => [],
     registerVirtualModel: unavailable,
     unregisterVirtualModel: unavailable,
     on: (event: string) => {

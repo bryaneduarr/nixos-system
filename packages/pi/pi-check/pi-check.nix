@@ -46,7 +46,7 @@ let
     outputHashMode = "recursive";
     outputHashAlgo = "sha256";
     # Installing packages for every CPU keeps this hash identical on x86_64 and aarch64.
-    outputHash = "sha256-4cajK71Nu/0RyI3iLztujef6ro4pJlVwqFaRVDzxpuY=";
+    outputHash = "sha256-O3bFTomJka/7m/SJDbWUlJ7+H61/VhglS10F7FeS12g=";
   };
 in
 stdenvNoCC.mkDerivation {

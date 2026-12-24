@@ -1,10 +1,10 @@
-import { StringEnum } from "@earendil-works/pi-ai";
 import { Type } from "typebox";
 import { EDIT_OPERATIONS } from "../../../constants/tools/edit/edit-operations.constant.ts";
 
 export const EditParamsSchema = Type.Object({
   /** Operation the model asks for. */
-  op: StringEnum(EDIT_OPERATIONS, {
+  op: Type.Enum(EDIT_OPERATIONS, {
+    type: "string",
     description:
       "replace edits an existing file, create writes a new file, delete removes a file, move renames or relocates a file.",
   }),
