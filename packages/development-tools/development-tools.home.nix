@@ -7,7 +7,6 @@
 let
   cfg = config.custom.development-tools;
 
-  # Nixpkgs ships a stale pnpm dependency hash for this package.
   typescriptLanguageServer = pkgs.typescript-language-server.overrideAttrs (previous: {
     pnpmDeps =
       if previous.pnpmDeps.outputHash == "sha256-MUSxDMlbG21KSesGdEvqa2kEpuVfLlXRUX1qV/FGsSo=" then
