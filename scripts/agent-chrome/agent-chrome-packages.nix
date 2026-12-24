@@ -1,0 +1,71 @@
+{
+  coreutils,
+  curl,
+  fetchurl,
+  findutils,
+  google-chrome,
+  iproute2,
+  jq,
+  lib,
+  nodejs,
+  rsync,
+  stdenvNoCC,
+  util-linux,
+  writeShellApplication,
+}:
+let
+  commandFiles = [
+    ../port-in-use.sh
+    ./instance-registry.sh
+    ./start-instance.sh
+    ./stop-instance.sh
+    ./agent-chrome.sh
+  ];
+
+  chromeDevtoolsMcp = stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "chrome-devtools-mcp";
+    version = "1.11.0";
+
+    src = fetchurl {
+      url = "https://registry.npmjs.org/chrome-devtools-mcp/-/chrome-devtools-mcp-${finalAttrs.version}.tgz";
+      hash = "sha512-CytJ/5tnzrS+J/74be2P5aCOsS/mmGRHys/Si+IYC4ucrbnWAmES/dYdxGJjeUCECRcoFUilZAysdjlwqUjXIA==";
+    };
+
+    installPhase = ''
+      runHook preInstall
+      mkdir -p $out/lib/chrome-devtools-mcp
+      cp -r . $out/lib/chrome-devtools-mcp
+      runHook postInstall
+    '';
+  });
+
+  agentChrome = writeShellApplication {
+    name = "agent-chrome";
+    runtimeInputs = [
+      coreutils
+      curl
+      findutils
+      iproute2
+      jq
+      rsync
+      util-linux
+    ];
+    runtimeEnv.AGENT_CHROME_BIN = lib.getExe google-chrome;
+    text = lib.concatMapStringsSep "\n" builtins.readFile commandFiles;
+  };
+in
+{
+  inherit agentChrome;
+
+  agentChromeMcp = writeShellApplication {
+    name = "agent-chrome-mcp";
+    runtimeInputs = [
+      agentChrome
+      coreutils
+      nodejs
+      util-linux
+    ];
+    runtimeEnv.AGENT_CHROME_MCP_ENTRY = "${chromeDevtoolsMcp}/lib/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js";
+    text = builtins.readFile ./agent-chrome-mcp.sh;
+  };
+}

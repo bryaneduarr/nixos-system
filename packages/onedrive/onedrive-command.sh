@@ -1,110 +1,124 @@
-B=$'\033[1m'; R=$'\033[0m'
-G=$'\033[32m'; Y=$'\033[33m'; RD=$'\033[31m'; C=$'\033[36m'
-D=$'\033[2m'
+readonly BOLD=$'\033[1m' DIM=$'\033[2m' RESET=$'\033[0m'
+readonly GREEN=$'\033[32m' YELLOW=$'\033[33m' RED=$'\033[31m' CYAN=$'\033[36m'
+readonly HEADING_RULE='\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90\xe2\x95\x90'
+readonly LONG_DASH='\xe2\x80\x94'
+readonly USAGE='usage: onedrive {status|start|stop|restart}'
+readonly MOUNT_WAIT_SECONDS=120
 
-e() { printf '%b' "$1"; }
+print_styled() { printf '%b' "$1"; }
+print_field() { printf '    %-10s' "$1"; }
 
-svc_active() { systemctl --user is-active "$SERVICE" >/dev/null 2>&1; }
+is_service_active() { systemctl --user is-active "$SERVICE" >/dev/null 2>&1; }
 is_mounted() { findmnt -n "$MOUNT" >/dev/null 2>&1; }
 
-svc_state() {
-  local s
-  s=$(systemctl --user is-active "$SERVICE" 2>/dev/null)
-  case "$s" in
-    active)     e "${G}active${R}" ;;
-    activating) e "${Y}activating${R}" ;;
-    inactive)   e "${Y}inactive${R}" ;;
-    failed)     e "${RD}failed${R}" ;;
-    *)          e "${D}${s}${R}" ;;
+print_service_state() {
+  local state
+  state=$(systemctl --user is-active "$SERVICE" 2>/dev/null)
+  case "$state" in
+    active) print_styled "${GREEN}active${RESET}" ;;
+    activating | inactive) print_styled "${YELLOW}${state}${RESET}" ;;
+    failed) print_styled "${RED}failed${RESET}" ;;
+    *) print_styled "${DIM}${state}${RESET}" ;;
   esac
 }
 
-cmd_status() {
+show_status() {
+  local filesystem remote_usage cache_size mount_processes
   echo
-  e "${B}${C}════ OneDrive ${REMOTE} ════${R}\n"
-  e "${B}  Service ${D}${SERVICE}${R}\n"
-  printf '    %-10s' 'state:'
-  svc_state; echo
-  e "${B}  Mount ${D}$MOUNT${R}\n"
-  printf '    %-10s' 'mounted:'
+  print_styled "${BOLD}${CYAN}${HEADING_RULE} OneDrive ${REMOTE} ${HEADING_RULE}${RESET}\n"
+
+  print_styled "${BOLD}  Service ${DIM}${SERVICE}${RESET}\n"
+  print_field 'state:'
+  print_service_state
+  echo
+
+  print_styled "${BOLD}  Mount ${DIM}$MOUNT${RESET}\n"
+  print_field 'mounted:'
   if is_mounted; then
-    local fs
-    fs=$(findmnt -n -o FSTYPE "$MOUNT" 2>/dev/null)
-    e "${G}yes${R} ($fs)"
+    filesystem=$(findmnt -n -o FSTYPE "$MOUNT" 2>/dev/null)
+    print_styled "${GREEN}yes${RESET} ($filesystem)"
   else
-    e "${Y}no${R} (not mounted)"
+    print_styled "${YELLOW}no${RESET} (not mounted)"
   fi
   echo
-  e "${B}  Remote ${R}\n"
-  printf '    %-10s' 'reach:'
-  local about
-  about=$(timeout 20 "$RCLONE" about "$REMOTE:" --config="$CONFIG" 2>/dev/null) || true
-  if [ -n "$about" ]; then
-    e "${G}online${R}\n"
-    printf '%s\n' "$about" | sed 's/^/      /'
+
+  print_styled "${BOLD}  Remote ${RESET}\n"
+  print_field 'reach:'
+  remote_usage=$(timeout 20 "$RCLONE" about "$REMOTE:" --config="$CONFIG" 2>/dev/null)
+  if [ -n "$remote_usage" ]; then
+    print_styled "${GREEN}online${RESET}\n"
+    printf '%s\n' "$remote_usage" | sed 's/^/      /'
   else
-    e "${RD}unreachable${R} (is network up / token valid?)\n"
+    print_styled "${RED}unreachable${RESET} (is network up / token valid?)\n"
   fi
-  e "${B}  Cache ${D}${VFS_DIR}${R}\n"
-  printf '    %-10s' 'usage:'
-  local sz
-  sz=$(du -sh "$VFS_DIR" 2>/dev/null | awk '{print $1}')
-  sz=${sz:-0B}
-  e "${C}$sz${R} used  (limit ${CACHE_LIMIT}, max-age ${CACHE_AGE})"
+
+  print_styled "${BOLD}  Cache ${DIM}${VFS_DIR}${RESET}\n"
+  print_field 'usage:'
+  cache_size=$(du -sh "$VFS_DIR" 2>/dev/null | awk '{print $1}')
+  print_styled "${CYAN}${cache_size:-0B}${RESET} used  (limit ${CACHE_LIMIT}, max-age ${CACHE_AGE})"
   echo
-  e "${B}  Processes${R}\n"
-  local procs
-  procs=$(pgrep -fc 'rclone mount' 2>/dev/null || echo 0)
-  printf '    %-10s' 'mount:'
-  e "${D}$procs rclone mount process(es)${R}\n"
+
+  print_styled "${BOLD}  Processes${RESET}\n"
+  print_field 'mount:'
+  mount_processes=$(pgrep -fc 'rclone mount' 2>/dev/null || echo 0)
+  print_styled "${DIM}$mount_processes rclone mount process(es)${RESET}\n"
   echo
 }
 
-cmd_stop() {
-  if ! svc_active && ! is_mounted; then
-    e "${Y}OneDrive is already stopped / not connected.${R}\n"
+stop_mount() {
+  if ! is_service_active && ! is_mounted; then
+    print_styled "${YELLOW}OneDrive is already stopped / not connected.${RESET}\n"
     return 0
   fi
-  systemctl --user stop "$SERVICE" >/dev/null 2>&1 || true
-  # The mount may exist outside the systemd service.
+  systemctl --user stop "$SERVICE" >/dev/null 2>&1
   if is_mounted; then
-    "$RCLONE" umount "$MOUNT" >/dev/null 2>&1 || true
+    "$RCLONE" umount "$MOUNT" >/dev/null 2>&1
   fi
-  e "${G}OneDrive unmounted and disconnected.${R}\n"
+  print_styled "${GREEN}OneDrive unmounted and disconnected.${RESET}\n"
 }
 
-cmd_start() {
-  if is_mounted; then
-    e "${Y}OneDrive is already connected (mounted) — doing nothing.${R}\n"
-    return 0
-  fi
-  if svc_active; then
-    systemctl --user restart "$SERVICE" >/dev/null 2>&1
-  else
-    systemctl --user start "$SERVICE" >/dev/null 2>&1
-  fi
-  for _ in $(seq 1 120); do
-    is_mounted && break
+wait_until_mounted() {
+  local attempt
+  for ((attempt = 0; attempt < MOUNT_WAIT_SECONDS; attempt++)); do
+    if is_mounted; then
+      return
+    fi
     sleep 1
   done
+  is_mounted
+}
+
+start_mount() {
+  local action=start
   if is_mounted; then
-    e "${G}Connected.${R} $MOUNT is live.\n"
+    print_styled "${YELLOW}OneDrive is already connected (mounted) ${LONG_DASH} doing nothing.${RESET}\n"
+    return 0
+  fi
+  if is_service_active; then
+    action=restart
+  fi
+  systemctl --user "$action" "$SERVICE" >/dev/null 2>&1
+  if wait_until_mounted; then
+    print_styled "${GREEN}Connected.${RESET} $MOUNT is live.\n"
   else
-    e "${RD}Failed to mount${R} — check: systemctl --user status $SERVICE\n"
+    print_styled "${RED}Failed to mount${RESET} ${LONG_DASH} check: systemctl --user status $SERVICE\n"
     return 1
   fi
 }
 
-cmd="${1:-}"
-case "$cmd" in
-  status)  cmd_status ;;
-  start)   cmd_start ;;
-  stop)    cmd_stop ;;
-  restart) cmd_stop; cmd_start ;;
-  help|-h|--help)
-    echo "usage: onedrive {status|start|stop|restart}";;
+command_name="${1:-}"
+case "$command_name" in
+  status) show_status ;;
+  start) start_mount ;;
+  stop) stop_mount ;;
+  restart)
+    stop_mount
+    start_mount
+    ;;
+  help | -h | --help) echo "$USAGE" ;;
   *)
-    echo "onedrive: unknown subcommand '$cmd'" >&2
-    echo "usage: onedrive {status|start|stop|restart}" >&2
-    exit 1 ;;
+    echo "onedrive: unknown subcommand '$command_name'" >&2
+    echo "$USAGE" >&2
+    exit 1
+    ;;
 esac
