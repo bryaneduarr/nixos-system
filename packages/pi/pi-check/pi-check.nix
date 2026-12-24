@@ -1,7 +1,9 @@
 {
   biome,
   bun,
+  callPackage,
   fd,
+  importNpmLock,
   lib,
   nodejs_24,
   ripgrep,
@@ -9,39 +11,13 @@
   typescript,
 }:
 let
-  dependencies = stdenvNoCC.mkDerivation {
-    pname = "pi-check-dependencies";
-    version = "0.1.0";
-    src = lib.fileset.toSource {
-      root = ../.;
-      fileset = lib.fileset.unions [
-        ../package.json
-        ../bun.lock
-      ];
+  dependencies = importNpmLock.buildNodeModules {
+    npmRoot = ../.;
+    nodejs = nodejs_24;
+    derivationArgs = {
+      npmDeps = callPackage ../pi-tools/npm-sources.nix { };
+      npmFlags = [ "--legacy-peer-deps" ];
     };
-    nativeBuildInputs = [ bun ];
-    dontConfigure = true;
-    dontFixup = true;
-
-    buildPhase = ''
-      runHook preBuild
-      export HOME="$TMPDIR"
-      export COLORTERM=truecolor
-      export BUN_INSTALL_CACHE_DIR="$TMPDIR/bun-cache"
-      bun install --frozen-lockfile --ignore-scripts --no-progress --cpu='*' --os=linux
-      runHook postBuild
-    '';
-
-    installPhase = ''
-      runHook preInstall
-      mkdir "$out"
-      mv node_modules "$out/node_modules"
-      runHook postInstall
-    '';
-
-    outputHashMode = "recursive";
-    outputHashAlgo = "sha256";
-    outputHash = "sha256-O3bFTomJka/7m/SJDbWUlJ7+H61/VhglS10F7FeS12g=";
   };
 in
 stdenvNoCC.mkDerivation {
@@ -52,7 +28,6 @@ stdenvNoCC.mkDerivation {
       ../agent-configuration
       ../pi-tools
       ../package.json
-      ../bun.lock
       ../tsconfig.json
       ../biome.json
       ../knip.json

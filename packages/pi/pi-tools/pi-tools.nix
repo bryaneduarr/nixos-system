@@ -1,19 +1,26 @@
 {
-  lib,
   buildNpmPackage,
+  callPackage,
+  importNpmLock,
+  lib,
   nodejs_24,
 }:
-let
-  packageDefinition = import ./package-definition.nix {
-    inherit lib nodejs_24;
-  };
-in
-buildNpmPackage (
-  packageDefinition
-  // {
-    npmDepsHash = "sha256-fGRLLaMKnacP2BegvyU+TNClMSOwEXH3tWX4kiwek3I=";
-    npmDepsFetcherVersion = 2;
+buildNpmPackage {
+  pname = "declarative-pi-packages";
+  version = "0.1.0";
 
-    installPhase = builtins.readFile ./install-pinned-npm-packages.sh;
-  }
-)
+  src = ../.;
+
+  nodejs = nodejs_24;
+  npmDeps = callPackage ./npm-sources.nix { };
+  inherit (importNpmLock) npmConfigHook;
+  npmFlags = [ "--legacy-peer-deps" ];
+  dontNpmBuild = true;
+
+  installPhase = builtins.readFile ./install-pinned-npm-packages.sh;
+
+  meta = {
+    description = "Pinned npm packages used by the Pi Coding Agent";
+    platforms = lib.platforms.unix;
+  };
+}
