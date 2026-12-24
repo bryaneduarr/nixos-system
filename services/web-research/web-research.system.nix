@@ -49,7 +49,6 @@ in
     };
 
     systemd.services = {
-      # Secrets are generated on the host so they never enter the Nix store or Git.
       web-research-secrets = {
         description = "Generate local web research secrets";
         environment = {
@@ -65,7 +64,9 @@ in
       };
 
       searx-init = requiresSecrets;
-      docker-crawl4ai = requiresSecrets;
+      docker-crawl4ai = requiresSecrets // {
+        after = requiresSecrets.after ++ [ "multi-user.target" ];
+      };
     };
 
     virtualisation.oci-containers = {
