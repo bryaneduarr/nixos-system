@@ -45,7 +45,6 @@ return {
       },
       hooks = {
         diff_buf_read = function(bufnr, ctx)
-          -- The left side is the Git index, which must not be edited here.
           if ctx and ctx.symbol == "a" then
             vim.bo[bufnr].modifiable = false
           end
@@ -73,7 +72,6 @@ return {
           { 'n', '<leader>GO', actions.conflict_choose_all('ours'),   { desc = 'Choose the OURS version of a conflict for the whole file' } },
           { 'n', '<leader>GT', actions.conflict_choose_all('theirs'), { desc = 'Choose the THEIRS version of a conflict for the whole file' } },
           { 'n', '<leader>GB', actions.conflict_choose_all('base'),   { desc = 'Choose the BASE version of a conflict for the whole file' } },
-          ---@diagnostic disable-next-line: deprecated
           unpack(actions.compat.fold_cmds),
         },
         diff2 = {

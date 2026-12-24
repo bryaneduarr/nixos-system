@@ -7,6 +7,7 @@
 }:
 let
   cfg = config.custom.onedrive;
+  configFile = "${config.home.homeDirectory}/.config/rclone/rclone.conf";
 
   onedriveCommand = pkgs.writeShellApplication {
     name = "onedrive";
@@ -23,19 +24,26 @@ let
       MOUNT = cfg.mountPoint;
       RCLONE = lib.getExe cfg.package;
       REMOTE = cfg.remote;
-      CONFIG = "${config.home.homeDirectory}/.config/rclone/rclone.conf";
+      CONFIG = configFile;
       VFS_DIR = "${config.home.homeDirectory}/.cache/rclone/vfs";
       CACHE_LIMIT = cfg.vfsCacheMaxSize;
       CACHE_AGE = cfg.vfsCacheMaxAge;
     };
-    # Status checks rely on failing commands, so only unset variables abort.
     bashOptions = [ "nounset" ];
     text = builtins.readFile ./onedrive-command.sh;
   };
+
+  mountFlags = [
+    "--config=${configFile}"
+    "--vfs-cache-mode=full"
+    "--vfs-cache-max-size=${cfg.vfsCacheMaxSize}"
+    "--vfs-cache-max-age=${cfg.vfsCacheMaxAge}"
+    "--dir-cache-time=${cfg.dirCacheTime}"
+    "--attr-timeout=${cfg.attrTimeout}"
+  ]
+  ++ cfg.extraFlags;
 in
 {
-  imports = [ ./mount-service.nix ];
-
   options.custom.onedrive = {
     enable = lib.mkEnableOption "OneDrive rclone mount (VFS full cache, Files-On-Demand)";
 
@@ -81,7 +89,6 @@ in
       description = "Cached files unused for this long get evicted; `vfsCacheMaxSize` still bounds the total.";
     };
 
-    # OneDrive change polling (--poll-interval, 1m) keeps long-lived listings current.
     dirCacheTime = lib.mkOption {
       type = lib.types.str;
       default = "1000h";
@@ -100,5 +107,42 @@ in
       cfg.package
       onedriveCommand
     ];
+
+    systemd.user.services.onedrive-mount = {
+      Unit = {
+        Description = "OneDrive mount via rclone (VFS full cache, Files-On-Demand)";
+        Documentation = [ "https://rclone.org/commands/rclone_mount/" ];
+        ConditionPathExists = configFile;
+      };
+
+      Service = {
+        Type = "notify";
+        NotifyAccess = "main";
+        Restart = "on-failure";
+        RestartSec = "10";
+        TimeoutStartSec = "120";
+        TimeoutStopSec = "60";
+        Environment = [
+          "PATH=/run/wrappers/bin:/run/current-system/sw/bin:/nix/var/nix/profiles/default/bin"
+        ];
+        ExecStartPre = pkgs.writeShellScript "onedrive-mount-pre" ''
+          set -eu
+          mkdir -p "${cfg.mountPoint}" "${cfg.cacheDir}"
+          chmod 0755 "${cfg.mountPoint}"
+        '';
+
+        ExecStart = lib.concatStringsSep " " (
+          [
+            "${cfg.package}/bin/rclone"
+            "mount"
+            "${cfg.remote}:"
+            cfg.mountPoint
+          ]
+          ++ mountFlags
+        );
+      };
+
+      Install.WantedBy = [ "default.target" ];
+    };
   };
 }

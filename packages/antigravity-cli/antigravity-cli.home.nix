@@ -8,7 +8,6 @@ let
   cfg = config.custom.antigravity-cli;
   inherit (pkgs.stdenv.hostPlatform) system;
 
-  # nfu rewrites release.json from the upstream release manifests.
   release = lib.importJSON ./release.json;
   latestAntigravityCli = pkgs.antigravity-cli.overrideAttrs {
     inherit (release) version;

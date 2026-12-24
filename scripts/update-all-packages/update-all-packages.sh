@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2034
 set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd -- "$script_directory/../.." && pwd)"
+flake_ref="path:$repo_root"
 
-source "$script_directory/modules/repository-context.sh"
-source "$script_directory/modules/run-with-status.sh"
-source "$script_directory/modules/run-quietly.sh"
-source "$script_directory/modules/normalize-pi-npm-lock.sh"
-source "$script_directory/modules/update-pi-dependencies.sh"
-source "$script_directory/modules/refresh-pi-npm-hash.sh"
-source "$script_directory/modules/update-flake-inputs.sh"
-source "$script_directory/modules/update-antigravity-cli.sh"
-source "$script_directory/modules/rebuild-system.sh"
-source "$script_directory/modules/update-bun-global-packages.sh"
-source "$script_directory/modules/verify-pi.sh"
+source "$script_directory/../system-target/select-target.sh"
+source "$script_directory/../system-target/steps/run-display.sh"
+source "$script_directory/../system-target/steps/run-step.sh"
+source "$script_directory/../system-target/steps/sudo-session.sh"
+source "$script_directory/../system-target/steps/failure-summary.sh"
+source "$script_directory/../system-target/steps/system-steps.sh"
+source "$script_directory/../system-target/steps/tool-steps.sh"
+source "$script_directory/update-pi-packages.sh"
+source "$script_directory/update-antigravity-cli.sh"
+source "$script_directory/describe-updates.sh"
+source "$script_directory/update-sources.sh"
+source "$script_directory/update-tools.sh"
 
-update_pi_dependencies
-update_flake_inputs
-update_antigravity_cli
-rebuild_system "$@"
-run_with_status "Updating Bun global packages and clearing the download cache" "Bun global packages updated and download cache cleared" update_bun_global_packages
-verify_pi
+select_system_target
+prepare_rebuild "$@"
+start_run
+ask_for_sudo
+print_heading Updating "$rebuild_target"
+update_checkout
+rebuild_system
+update_tools
+announce_result

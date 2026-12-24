@@ -1,53 +1,41 @@
-# Nix
+# Nix rules
 
-These rules are mandatory for every `.nix` file. Prefer a Nix expression over a script whenever Nix can express the behavior.
+## Layout
 
-## Typed feature options
+```text
+flake.nix            Inputs, targets, checks. Finds feature modules by name.
+hosts/<target>/      Options and hardware for one target. No feature behavior.
+system/<area>/       Operating-system settings that belong to no single program.
+services/<service>/  Background services.
+packages/<program>/  Everything one program needs: modules, settings, scripts, tests.
+scripts/<tool>/      Standalone commands packaged by Nix.
+nvim/                Neovim Lua, linked by packages/neovim.
+```
 
-Hosts configure features only through typed options. This replaces untyped flags such as the `desktopTools` special argument, which migrates when its consumers are touched.
+- A feature's modules are `<name>/<name>.system.nix` and `<name>/<name>.home.nix`. The flake imports both into every target, so each does nothing until enabled. Other files must not use those suffixes.
+- When a feature has both, the system module declares the options and the home module reads them through `osConfig`.
+- Import files by their full path. Never import `.agents/` into a module.
 
-- Declare project options under one namespace: `custom.<feature>` for NixOS modules and `custom.<feature>` inside Home Manager modules.
-- Every feature module exposes `enable = lib.mkEnableOption "<feature description>";` and wraps its configuration in `lib.mkIf cfg.enable`.
-- Every other option uses `lib.mkOption` with an explicit `type` and a `description`. Add `default` only when a meaningful default exists; otherwise the host must set the value. Use `example` when the shape is not obvious.
-- Use the narrowest type: `types.enum` over `types.str` for fixed choices, `types.port`, `types.path`, `types.package`, `types.submodule` for structured values, `types.listOf`/`types.attrsOf` with an element type. Never use `types.anything`, `types.unspecified`, or `types.attrs` for project-owned values.
-- Express relationships between options with `assertions` and clear messages, not silent fallbacks.
-- Bind `cfg = config.custom.<feature>;` once in `let` and read options only through it.
-- Share a package or value between a feature's modules through a `readOnly` `custom.<feature>.<name>` option, never through `_module.args` or `specialArgs`.
-- A target-specific difference (desktop versus WSL) is an option set by the host, not a separate copy of the module and not a `specialArgs` flag.
-- Option `description` fields are required documentation: one sentence stating what the option controls. They follow the comment rules in [code-quality.md](code-quality.md).
+## Options
 
-## Group attribute prefixes
-
-- In each attribute set, declare a shared static prefix once and put its children in one nested set. Use `home = { packages = [ ]; sessionPath = [ ]; };`, not repeated `home.packages` and `home.sessionPath`.
-- Apply this at every nesting level, including `xdg`, `systemd.user`, `programs`, `services`, and `home.file`.
-- Do not mix `home = { ... };` with separate `home.*` assignments in the same set.
-- A single dotted assignment is allowed when its prefix has no other siblings in that set.
-- Keep quoted attribute names intact. Dots inside a quoted filename or MIME type are part of the key.
-- Do not merge declarations across separate modules or scopes.
-
-This rule addresses Statix's `repeated_keys` diagnostic, `W20`.
+- Hosts configure features only through `custom.<feature>`. Every module has `enable = lib.mkEnableOption "..."` and wraps its settings in `lib.mkIf cfg.enable`.
+- Other options use `lib.mkOption` with the narrowest type and a one-sentence `description`. `types.anything`, `types.unspecified` and `types.attrs` are blocked (checked).
+- Add a `default` only when a sensible one exists. Express rules between options with `assertions`.
+- A difference between desktop and WSL is an option the host sets, never a copied module or a `specialArgs` flag.
+- Modules of one feature pass values through a `readOnly` option.
 
 ## Expressions
 
-- Use `inherit` instead of `x = x;`. Avoid `rec`; use `let` instead.
-- Write a module or function that uses none of its arguments as `_: { ... }`, never `{ ... }: { ... }`. This matches deadnix and nixfmt.
-- Do not use `with` except as `with pkgs; [ ... ]` for a package list. Never use top-level `with lib;`.
-- Reference executables with `lib.getExe` or `lib.getExe'`, not hardcoded store paths or bare command names that depend on `PATH`.
-- Use `lib.mkDefault`, `lib.mkForce`, and `lib.mkMerge` only with a concrete reason. `mkForce` needs a comment naming the conflicting definition.
-- Keep evaluation pure. Do not use `builtins.getEnv`, `builtins.currentSystem`, or unpinned fetchers outside `*.test.nix` files.
-- Generate configuration files from Nix attribute sets with `pkgs.formats.*` or the program's Home Manager module rather than string templates, unless the format has no generator.
-- Do not copy files into place with activation scripts when `home.file`, `xdg.configFile`, or `environment.etc` can manage them. Existing activation copies migrate when touched.
+- Group attributes that share a prefix: `home = { packages = [ ]; sessionPath = [ ]; };`.
+- Use `inherit`, `let` instead of `rec`, and `with` only as `with pkgs; [ ... ]` (checked). A module without arguments starts with `_:`.
+- Refer to programs with `lib.getExe` or `lib.getExe'`.
+- Use `mkForce` and `mkDefault` only against a real conflict.
+- Keep evaluation pure. `builtins.getEnv` and `builtins.currentSystem` are allowed only in `*.test.nix` (checked).
+- Generate settings with `pkgs.formats` or the program's module instead of text templates. Place files with `home.file`, `xdg.configFile` or `environment.etc` instead of activation scripts.
+- Move a script of more than a few lines to its own `.sh` file.
 
-## Scripts inside Nix
+## Before finishing
 
-- Package shell tools with `pkgs.writeShellApplication`, declaring every command in `runtimeInputs`. This enables strict mode and ShellCheck at build time.
-- Keep script bodies in their own `.sh` files read with `builtins.readFile` when they exceed a few lines. See [scripts.md](scripts.md).
-
-## Checks
-
-Run on every changed Nix file before completion:
-
-- `nixfmt` to format and `nixfmt --check` to verify.
-- `statix check <file>`, fixing all diagnostics, plus a manual check for mixed parent-set and dotted declarations.
-- `deadnix <file>`, removing unused bindings and arguments.
-- Evaluation of every affected target and the `*.test.nix` files next to the changed modules. For structure-only changes, compare evaluated settings before and after to confirm unchanged behavior.
+- `check-code` runs `nixfmt`, `statix`, `deadnix` and `nil`. Evaluate every target and the nearby `*.test.nix` files.
+- For a refactor, compare the `drvPath` of each target before and after, and explain any difference.
+- The flake sees only files Git tracks. Run `git add` on new files first.

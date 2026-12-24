@@ -20,7 +20,12 @@ let
 
   configText =
     builtins.replaceStrings (builtins.attrNames substitutions) (builtins.attrValues substitutions)
-      (builtins.readFile ./config.kdl);
+      (
+        lib.concatMapStringsSep "\n" builtins.readFile [
+          ./settings.kdl
+          ./keybindings.kdl
+        ]
+      );
 
   configFile = pkgs.writeText "niri-config.kdl" configText;
 in

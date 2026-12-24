@@ -2,74 +2,150 @@ let
   flake = builtins.getFlake ("path:" + toString ../..);
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
 
-  wslLimits = [
-    "--max-jobs"
-    "1"
-    "--cores"
-    "2"
+  derivation = "/nix/store/00000000000000000000000000000000-nixos-system-nixos-27.05.drv";
+  script = "scripts/system-target/rebuild.sh";
+  words = pkgs.lib.splitString " ";
+  evaluate = target: arguments: [
+    (
+      words "nix path-info --derivation"
+      ++ arguments
+      ++ [ "path:@repo@#nixosConfigurations.${target}.config.system.build.toplevel" ]
+    )
+    (words "nix-store --query --outputs ${derivation}")
   ];
+  build = arguments: [
+    (words "nix build --verbose --print-build-logs" ++ arguments ++ [ "${derivation}^*" ])
+  ];
+  checkSudo = [ (words "sudo -n true") ];
+  activate = [
+    (words "sudo -n @home@/new-system/sw/bin/nixos-rebuild switch --store-path @home@/new-system")
+    (words "nixos-rebuild switch --store-path @home@/new-system")
+  ];
+  findMissingTools = [ (words "bun-global-tools missing") ];
+
+  wslLimits = words "--max-jobs 1 --cores 2";
+  wslKernel.TEST_RELEASE = "6.6-microsoft";
 
   rebuild = env: arguments: expected: {
     inherit env expected;
     command = [
       "bash"
-      "scripts/system-target/rebuild.sh"
+      script
     ]
     ++ arguments;
   };
-
-  rebuilds = target: system: limits: action: arguments: {
+  switches = target: arguments: {
     status = 0;
-    stdout = "NixOS target: path:@repo@#${target} (${system})";
-    commands = [
-      (
-        [
-          "sudo"
-          "nixos-rebuild"
-          action
-          "--flake"
-          "path:@repo@#${target}"
-        ]
-        ++ limits
-        ++ arguments
-      )
-    ];
+    running = "new";
+    commands =
+      checkSudo
+      ++ evaluate target arguments
+      ++ build (arguments ++ [ "--no-link" ])
+      ++ activate
+      ++ findMissingTools;
   };
-
   refused = {
     status = 1;
     commands = [ ];
   };
 
-  wslKernel = {
-    TEST_RELEASE = "6.6-microsoft";
-  };
-  extraArguments = [
-    "--show-trace"
-    "two words"
-  ];
+  checked = "+ Check     configuration is valid";
+  unchanged = "Your running system was not changed.";
+  fullLog = "Full log: ~/.cache/nixos-system/last-run.log";
 in
 import ./stubbed-script-check.nix {
   inherit pkgs;
   cases = {
-    switch-nixos = rebuild { } extraArguments (
-      rebuilds "nixos" "x86_64-linux" [ ] "switch" extraArguments
+    switch-nixos = rebuild { } [ ] (
+      switches "nixos" [ ]
+      // {
+        screen = [
+          "Rebuilding nixos"
+          checked
+          "+ Build     3 packages"
+          "+ Activate  new system is running"
+          "Done."
+        ];
+      }
     );
-    switch-wsl-x86_64 = rebuild wslKernel extraArguments (
-      rebuilds "wsl-x86_64" "x86_64-linux" wslLimits "switch" extraArguments
+    switch-wsl-x86_64 = rebuild wslKernel [ "--show-trace" ] (
+      switches "wsl-x86_64" (wslLimits ++ [ "--show-trace" ])
     );
-    switch-wsl-aarch64 = rebuild (wslKernel // { TEST_ARCH = "aarch64"; }) extraArguments (
-      rebuilds "wsl-aarch64" "aarch64-linux" wslLimits "switch" extraArguments
+    switch-wsl-aarch64 = rebuild (wslKernel // { TEST_ARCH = "aarch64"; }) [ ] (
+      switches "wsl-aarch64" wslLimits
     );
-    build = rebuild wslKernel [ "build" "--show-trace" ] (
-      rebuilds "wsl-x86_64" "x86_64-linux" wslLimits "build" [ "--show-trace" ]
-    );
-    dry-build = rebuild wslKernel [ "dry-build" "--show-trace" ] (
-      rebuilds "wsl-x86_64" "x86_64-linux" wslLimits "dry-build" [ "--show-trace" ]
-    );
+    build = rebuild (wslKernel // { TEST_SUDO = "refused"; }) [ "build" "--show-trace" ] {
+      status = 0;
+      running = "old";
+      commands =
+        let
+          arguments = wslLimits ++ [ "--show-trace" ];
+        in
+        evaluate "wsl-x86_64" arguments
+        ++ build (
+          arguments
+          ++ [
+            "--out-link"
+            "result"
+          ]
+        );
+    };
+    dry-build = rebuild { TEST_SUDO = "refused"; } [ "dry-build" ] {
+      status = 0;
+      running = "old";
+      commands = evaluate "nixos" [ ] ++ build [ "--dry-run" ];
+    };
+    other-arguments = rebuild { } [ "--rollback" ] {
+      status = 0;
+      commands = checkSudo ++ [
+        (words "sudo nixos-rebuild switch --flake path:@repo@#nixos --rollback")
+        (words "nixos-rebuild switch --flake path:@repo@#nixos --rollback")
+      ];
+    };
     native-aarch64 = rebuild { TEST_ARCH = "aarch64"; } [ ] refused;
     unknown-architecture = rebuild { TEST_ARCH = "unknown"; } [ ] refused;
     unsupported-host = rebuild { TEST_HOST = "Darwin"; } [ ] refused;
     unknown-native-hostname = rebuild { TEST_HOSTNAME = "unregistered-machine"; } [ ] refused;
+
+    build-fails = rebuild { TEST_FAILURE = "build"; } [ ] {
+      status = 1;
+      running = "old";
+      screen = [
+        "Rebuilding nixos"
+        checked
+        "x Build     pi-tools failed"
+        "error: hash mismatch in pi-tools"
+        fullLog
+        unchanged
+      ];
+    };
+    evaluation-fails = rebuild { TEST_FAILURE = "evaluation"; } [ ] {
+      status = 1;
+      running = "old";
+      screen = [
+        "Rebuilding nixos"
+        "x Check     configuration is not valid"
+        "error: undefined variable 'fish' (scripts/system-target/rebuild.sh:3)"
+        fullLog
+        unchanged
+      ];
+    };
+    activation-fails = rebuild { TEST_FAILURE = "activation"; } [ ] {
+      status = 1;
+      screen = [
+        "Rebuilding nixos"
+        checked
+        "+ Build     3 packages"
+        "x Activate  the switch failed"
+        "error: example.service did not start"
+        fullLog
+        "The new system is running, but a part of it did not start."
+      ];
+    };
+    no-terminal-for-password = rebuild { TEST_SUDO = "password"; } [ ] {
+      status = 1;
+      running = "old";
+      commands = checkSudo;
+    };
   };
 }

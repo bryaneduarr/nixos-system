@@ -22,7 +22,13 @@ in
   };
 
   config = lib.mkIf cfg.enable {
-    programs.${cfg.shell}.enable = true;
+    programs = {
+      zsh = {
+        enable = cfg.shell == "zsh";
+        enableGlobalCompInit = false;
+      };
+      fish.enable = cfg.shell == "fish";
+    };
 
     users = {
       users.bryaneduarr = {

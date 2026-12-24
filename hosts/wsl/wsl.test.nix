@@ -6,6 +6,9 @@ let
       c = flake.nixosConfigurations.${target}.config;
       h = c.home-manager.users.bryaneduarr;
       packageNames = map (p: p.pname or p.name) h.home.packages;
+      bunGlobalTools = builtins.head (
+        builtins.filter (p: (p.name or "") == "bun-global-tools") h.home.packages
+      );
       excluded = [
         "google-chrome"
         "zen-browser"
@@ -50,10 +53,9 @@ let
     assert h.programs.git.enable;
     assert h.programs.yazi.enable;
     assert builtins.all (name: !builtins.elem name packageNames) excluded;
-    assert
-      builtins.match ".*@openai/codex@latest.*" h.home.activation.installBunGlobalPackages.data != null;
-    assert
-      builtins.match ".*chrome-devtools-mcp.*" h.home.activation.installBunGlobalPackages.data == null;
+    assert !(h.home.activation ? installBunGlobalPackages);
+    assert builtins.match ".*@openai/codex@latest.*" bunGlobalTools.text != null;
+    assert builtins.match ".*chrome-devtools-mcp.*" bunGlobalTools.text == null;
     {
       inherit system packageNames;
       derivation = c.system.build.toplevel.drvPath;

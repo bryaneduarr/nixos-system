@@ -24,6 +24,7 @@ let
   scriptFiles = [
     ./modules/record-check-results.sh
     ./modules/collect-target-files.sh
+    ./modules/check-repository-rules.sh
     ./modules/check-nix-files.sh
     ./modules/check-shell-files.sh
     ./modules/check-typescript-projects.sh

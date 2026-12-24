@@ -47,7 +47,6 @@ in
         set -g pane-border-style "fg=#585b70"
 
 
-
         set -g @plugin 'tmux-plugins/tmux-resurrect'
         set -g @plugin 'tmux-plugins/tmux-continuum'
         set -g @plugin 'vaaleyard/tmux-dotbar'
@@ -67,7 +66,6 @@ in
 
         set -g @continuum-restore 'on'
 
-        # TPM must initialize after every other setting.
         run '~/.tmux/plugins/tpm/tpm'
       ''
       + lib.optionalString cfg.systemClipboard.enable ''

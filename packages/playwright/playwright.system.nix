@@ -44,7 +44,6 @@ in
       ];
     };
 
-    # Playwright's host check looks for Debian or Ubuntu packages and rejects NixOS.
     environment.sessionVariables.PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "1";
   };
 }

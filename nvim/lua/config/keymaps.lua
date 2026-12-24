@@ -18,7 +18,6 @@ map("n", "<S-k>", "ddkP", { silent = true, desc = "Move line up" })
 map("n", "<S-j>", "ddp", { silent = true, desc = "Move line down" })
 map("v", "<S-y>", '"+y', { silent = true, desc = "Copy to system clipboard" })
 
--- Adapted from: https://github.com/MariaSolOs/dotfiles/blob/3f5badf4ba9a810bd5f2b5d94acff144a05e7d5e/.config/nvim/lua/keymaps.lua
 map("n", "<C-d>", "<C-d>zz", { desc = "Scroll down and center" })
 map("n", "<C-u>", "<C-u>zz", { desc = "Scroll up and center" })
 map("n", "n", "nzzzv", { desc = "Next search result and center" })

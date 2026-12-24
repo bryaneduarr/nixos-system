@@ -11,10 +11,15 @@ in
   options.custom.system-target.enable = lib.mkEnableOption "the nrs command that rebuilds the target selected for this machine";
 
   config = lib.mkIf cfg.enable {
-    # The script runs from the checkout because it builds the working tree's flake.
     home.packages = [
       (pkgs.writeShellApplication {
         name = "nrs";
+        runtimeInputs = with pkgs; [
+          coreutils
+          gawk
+          gnugrep
+          gnused
+        ];
         text = ''exec bash "$HOME/nixos-system/scripts/system-target/rebuild.sh" "$@"'';
       })
     ];

@@ -29,12 +29,11 @@ fi
 "${server_command[@]}" <&0 &
 server_process_id=$!
 
-# A harness may SIGKILL this wrapper, which skips the traps below.
 setsid agent-chrome stop-when-process-exits "$$" "$instance" >/dev/null 2>&1 </dev/null &
 
 forward_termination() {
-  kill "$server_process_id" 2>/dev/null || true # The server may have exited already.
+  kill "$server_process_id" 2>/dev/null || true
 }
 trap forward_termination TERM INT HUP
 trap 'agent-chrome stop "$instance" >/dev/null 2>&1' EXIT
-wait "$server_process_id" || true # The server exit status does not matter; cleanup must run.
+wait "$server_process_id" || true

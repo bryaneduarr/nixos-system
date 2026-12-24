@@ -10,7 +10,6 @@ let
     ;
   home = config.home-manager.users.bryaneduarr;
 
-  # The target system's coreutils cannot run here, so the local build replaces it.
   activation = builtins.unsafeDiscardStringContext home.home.activation.backupUnmanagedHyprlandConfig.data;
   targetCoreutils = lib.head (
     builtins.match ".*(/nix/store/[a-z0-9]{32}-coreutils-[^/]*)/bin/.*" activation

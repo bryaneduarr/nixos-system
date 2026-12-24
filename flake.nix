@@ -36,6 +36,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       yazi-plugins,
@@ -121,53 +122,22 @@
         wsl-aarch64 = wslTarget "aarch64-linux";
       };
 
-      devShells.x86_64-linux.default = nixpkgs.legacyPackages.x86_64-linux.mkShell {
-        name = "nixos-system-brain";
-
-        packages = with nixpkgs.legacyPackages.x86_64-linux; [
-          pandoc
-        ];
-
-        shellHook = ''
-          export BRAIN_ROOT="$HOME/knowledge/nixos-system"
-          export PATH="$BRAIN_ROOT/bin:$PATH"
-          echo "nixos-system brain devShell loaded"
-          echo "  - pandoc: available"
-          echo "  - Python deps (install if needed):"
-          echo "    pip install sentence-transformers trafilatura"
-          echo "  - Or use uv: uv pip install sentence-transformers trafilatura"
-        '';
-      };
-
-      # aarch64 checks run only on aarch64 machines; nothing emulates them.
       checks = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          ruleAuditChecks = pkgs.callPackage ./scripts/rule-audit/rule-audit-checks.nix {
+            repository = self;
+          };
         in
         {
           pi = pkgs.callPackage ./packages/pi/pi-check/pi-check.nix { };
-          rule-audit = pkgs.callPackage ./scripts/rule-audit/rule-audit-check.nix { };
+          inherit (ruleAuditChecks) rule-audit repository-rules;
         }
       );
 
-      packages = {
-        aarch64-linux.pi-tools =
-          nixpkgs.legacyPackages.aarch64-linux.callPackage ./packages/pi/pi-tools/pi-tools.nix
-            { };
-
-        x86_64-linux =
-          let
-            pkgs = import nixpkgs {
-              system = "x86_64-linux";
-              config.allowUnfree = true;
-            };
-          in
-          {
-            default = pkgs.hello;
-
-            pi-tools = pkgs.callPackage ./packages/pi/pi-tools/pi-tools.nix { };
-          };
-      };
+      packages = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
+        pi-tools = nixpkgs.legacyPackages.${system}.callPackage ./packages/pi/pi-tools/pi-tools.nix { };
+      });
     };
 }

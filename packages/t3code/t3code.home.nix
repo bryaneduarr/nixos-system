@@ -6,6 +6,7 @@
 }:
 let
   cfg = config.custom.t3code;
+  launcherPath = "${config.home.homeDirectory}/.local/bin/t3code";
   installer = pkgs.writeShellApplication {
     name = "t3code-install";
     runtimeInputs = [
@@ -54,6 +55,7 @@ in
           fi
 
           export T3CODE_DISABLE_AUTO_UPDATE=1
+          export T3CODE_DESKTOP_LAUNCHER_PATH=${lib.escapeShellArg launcherPath}
           exec ${pkgs.appimage-run}/bin/appimage-run "$appimage" "$@"
         '';
       };
@@ -65,17 +67,12 @@ in
       '';
     };
 
-    xdg = {
-      desktopEntries.t3code-local = {
-        name = "T3 Code";
-        exec = "${config.home.homeDirectory}/.local/bin/t3code %U";
-        terminal = false;
-        categories = [ "Development" ];
-        mimeType = [ "x-scheme-handler/t3code" ];
-        settings.StartupWMClass = "com.t3tools.T3Code";
-      };
-
-      mimeApps.defaultApplications."x-scheme-handler/t3code" = [ "t3code-local.desktop" ];
+    xdg.desktopEntries.t3code-local = {
+      name = "T3 Code";
+      exec = "${launcherPath} %U";
+      terminal = false;
+      categories = [ "Development" ];
+      settings.StartupWMClass = "com.t3tools.T3Code";
     };
   };
 }

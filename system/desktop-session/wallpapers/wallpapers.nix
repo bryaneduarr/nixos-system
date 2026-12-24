@@ -10,6 +10,8 @@ let
 in
 lib.mkIf osConfig.custom.desktop-session.enable {
   xdg.configFile = {
+    "wallpapers/wallpaper-files.sh".source = ./scripts/wallpaper-files.sh;
+
     "wallpapers/awww-matugen-init.sh" = {
       source = ./scripts/awww-matugen-init.sh;
       executable = true;

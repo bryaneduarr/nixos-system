@@ -2,7 +2,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { CONFIG_DIR_NAME, type ExtensionAPI, type ToolResultEvent } from "@earendil-works/pi-coding-agent";
 
-// Must match HARNESS_TOOLS; this file is installed apart from the harness and cannot import it.
 const SELF_BOUNDED_TOOLS: ReadonlySet<string> = new Set(["search", "read", "edit", "run"]);
 const MAX_CHARS = 12_000;
 const MAX_LINES = 240;
@@ -16,23 +15,15 @@ const UNSAFE_FILE_NAME_CHARACTERS = /[^a-zA-Z0-9_-]/g;
 const UNSAFE_TIMESTAMP_CHARACTERS = /[:.]/g;
 const SHORTENED_PREVIEW_RESERVED_CHARACTERS = 24;
 
-/** A tool output to write to a file, with the call that produced it. */
 interface FullOutput {
-  /** Working directory the output folder belongs to. */
   readonly cwd: string;
-  /** Name of the tool that produced the output. */
   readonly toolName: string;
-  /** Identifier of the tool call. */
   readonly toolCallId: string;
-  /** Full text of the output. */
   readonly output: string;
 }
 
-/** Result of writing the full output of a tool call to a file. */
 type SavedOutput =
-  /** The full output was written to the file at the relative path. */
   | { readonly saved: true; readonly relativePath: string }
-  /** Writing the full output failed with the given message. */
   | { readonly saved: false; readonly message: string };
 
 function previewOutput(output: string, headLines: number, tailLines: number): string {

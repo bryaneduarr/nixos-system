@@ -10,5 +10,7 @@ in
       openssh.enable = true;
       tailscale.enable = true;
     };
+
+    systemd.services.tailscaled.after = [ "multi-user.target" ];
   };
 }

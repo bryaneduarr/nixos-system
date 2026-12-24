@@ -7,5 +7,6 @@ in
 
   config = lib.mkIf cfg.enable {
     virtualisation.docker.enable = true;
+    systemd.services.docker.after = [ "multi-user.target" ];
   };
 }

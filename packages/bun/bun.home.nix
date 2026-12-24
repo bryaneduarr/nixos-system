@@ -7,38 +7,29 @@
 let
   cfg = config.custom.bun;
 
-  activationPath = lib.makeBinPath [
-    pkgs.bun
-    pkgs.nodejs_latest
-    pkgs.coreutils
-    pkgs.bash
-    pkgs.git
-  ];
-
-  takeMaintenanceLock = ''
-    install -d -m 700 "$HOME/.cache"
-    exec 9>"$HOME/.cache/bun-maintenance.lock"
-    ${lib.getExe' pkgs.util-linux "flock"} 9
-  '';
-
-  # Bun skips lifecycle scripts of untrusted packages; these need their postinstall to fetch a platform binary.
-  trustedGlobalPackages = [
-    "opencode-ai@latest"
-  ];
-
-  installGlobalPackage = installFlags: name: ''
-    ${lib.getExe pkgs.bun} install -g ${installFlags} "${name}" \
-      || warnEcho "Could not install ${name} with Bun; it is retried on the next activation."
-  '';
-
-  globalPackages = [
-    "@openai/codex@latest"
-    "@anthropic-ai/claude-code"
-    "tree-sitter-cli"
-    "npm-check-updates"
-    "skills"
-  ]
-  ++ cfg.extraGlobalPackages;
+  bunGlobalTools = pkgs.writeShellApplication {
+    name = "bun-global-tools";
+    runtimeInputs = [
+      pkgs.bun
+      pkgs.nodejs_latest
+      pkgs.coreutils
+      pkgs.bash
+      pkgs.git
+      pkgs.util-linux
+    ];
+    runtimeEnv = {
+      GLOBAL_PACKAGES = [
+        "@openai/codex@latest"
+        "@anthropic-ai/claude-code"
+        "tree-sitter-cli"
+        "npm-check-updates"
+        "skills"
+      ]
+      ++ cfg.extraGlobalPackages;
+      TRUSTED_GLOBAL_PACKAGES = [ "opencode-ai@latest" ];
+    };
+    text = builtins.readFile ./bun-global-tools.sh;
+  };
 in
 {
   options.custom.bun = {
@@ -48,22 +39,15 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       example = [ "agent-browser" ];
-      description = "Additional npm packages installed globally with Bun on activation.";
+      description = "Additional npm packages that nrs installs globally with Bun and nfu updates.";
     };
   };
 
   config = lib.mkIf cfg.enable {
-    home = {
-      packages = [ pkgs.bun ];
-
-      activation.installBunGlobalPackages = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        export PATH="${activationPath}:$PATH"
-        export BUN_INSTALL="$HOME/.bun"
-        ${takeMaintenanceLock}
-        ${lib.concatMapStringsSep "\n" (installGlobalPackage "") globalPackages}
-        ${lib.concatMapStringsSep "\n" (installGlobalPackage "--trust") trustedGlobalPackages}
-      '';
-    };
+    home.packages = [
+      pkgs.bun
+      bunGlobalTools
+    ];
 
     systemd.user = {
       services.bun-cache-cleanup = {
@@ -73,7 +57,9 @@ in
           Type = "oneshot";
           ExecStart = pkgs.writeShellScript "bun-cache-cleanup" ''
             set -euo pipefail
-            ${takeMaintenanceLock}
+            install -d -m 700 "$HOME/.cache"
+            exec 9>"$HOME/.cache/bun-maintenance.lock"
+            ${lib.getExe' pkgs.util-linux "flock"} 9
             export BUN_INSTALL="$HOME/.bun"
             ${lib.getExe pkgs.bun} pm --global cache rm
           '';

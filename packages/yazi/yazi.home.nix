@@ -54,7 +54,6 @@ in
       };
 
       initLua = ''
-        -- Load all the plugins with lua here. Important to load here.
         require("full-border"):setup()
         require("git"):setup()
       '';

@@ -9,6 +9,7 @@ let
   cfg = config.custom.waybar;
   compositor = osConfig.custom.desktop-session.compositor;
   hyprlandEnabled = compositor == "hyprland";
+  warningSign = builtins.fromJSON "\"\\u26a0\"";
 in
 {
   options.custom.waybar.enable = lib.mkEnableOption "the Waybar status bar for Hyprland";
@@ -98,7 +99,7 @@ in
             format-ethernet = " {ipaddr}/{cidr}";
             tooltip-format = " {ifname} via {gwaddr}";
             format-linked = " {ifname} (No IP)";
-            format-disconnected = "⚠ Disconnected";
+            format-disconnected = "${warningSign} Disconnected";
             format-alt = "{ifname}: {ipaddr}/{cidr}";
           };
 

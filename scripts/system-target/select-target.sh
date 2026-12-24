@@ -1,12 +1,15 @@
+# shellcheck disable=SC2034,SC2154
 select_system_target() {
   local architecture host kernel_release hostname
 
   if [ -n "${NIXOS_REBUILD_TARGET:-}" ]; then
     rebuild_target="$NIXOS_REBUILD_TARGET"
     case "$rebuild_target" in
-      nixos|wsl-x86_64) rebuild_system_architecture="x86_64-linux" ;;
+      nixos | wsl-x86_64) rebuild_system_architecture="x86_64-linux" ;;
       wsl-aarch64) rebuild_system_architecture="aarch64-linux" ;;
-      *) printf 'Unknown NIXOS_REBUILD_TARGET: %s\n' "$rebuild_target" >&2; return 1 ;;
+      *)
+        printf 'Unknown NIXOS_REBUILD_TARGET: %s\n' "$rebuild_target" >&2; return 1
+        ;;
     esac
     set_system_build_limits
     return 0
@@ -23,8 +26,10 @@ select_system_target() {
 
   case "$architecture" in
     x86_64) rebuild_system_architecture="x86_64-linux" ;;
-    aarch64|arm64) rebuild_system_architecture="aarch64-linux" ;;
-    *) printf 'Unsupported architecture: %s\n' "$architecture" >&2; return 1 ;;
+    aarch64 | arm64) rebuild_system_architecture="aarch64-linux" ;;
+    *)
+      printf 'Unsupported architecture: %s\n' "$architecture" >&2; return 1
+      ;;
   esac
 
   if [[ "${kernel_release,,}" == *microsoft* || -n "${WSL_DISTRO_NAME:-}" || -n "${WSL_INTEROP:-}" ]]; then
@@ -49,8 +54,4 @@ set_system_build_limits() {
   case "$rebuild_target" in
     wsl-*) build_limit_args=(--max-jobs 1 --cores 2) ;;
   esac
-}
-
-show_system_target() {
-  printf 'NixOS target: %s#%s (%s)\n' "$flake_ref" "$rebuild_target" "$rebuild_system_architecture"
 }

@@ -6,8 +6,6 @@
 }:
 lib.mkIf config.custom.pi.enable {
   home.activation.preparePiFiles = lib.hm.dag.entryBefore [ "linkGeneration" ] ''
-    # Replace unmanaged copies of managed files. Keep sessions,
-    # credentials, trust decisions, and other runtime state untouched.
     for path in \
       "$HOME/.pi/agent/settings.json" \
       "$HOME/.pi/agent/lsp.json" \
@@ -24,7 +22,6 @@ lib.mkIf config.custom.pi.enable {
       rm -rf "$HOME/.pi/agent/npm"
     fi
 
-    # Keep the Nix-provided Pi as the only Pi binary.
     if [ -e "$HOME/.bun/bin/pi" ] || [ -L "$HOME/.bun/bin/pi" ]; then
       ${lib.getExe pkgs.bun} remove --global @earendil-works/pi-coding-agent >/dev/null 2>&1 || true
       rm -f "$HOME/.bun/bin/pi"
