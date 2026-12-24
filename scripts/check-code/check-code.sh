@@ -13,6 +13,7 @@ if ((${#target_files[@]} == 0)); then
   exit 0
 fi
 
+check_repository_rules "${target_files[@]}"
 check_nix_files
 check_shell_files
 check_typescript_projects
