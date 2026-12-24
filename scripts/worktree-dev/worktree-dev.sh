@@ -52,6 +52,9 @@ write_next_launcher() {
 
 restore_worktree() {
   local app
+  if [[ ! -d "$runtime_dir" ]]; then
+    return
+  fi
   for app in client web admin; do
     remove_next_launcher "$app"
     ln -s "$next_binary" "$(next_launcher "$app")"
