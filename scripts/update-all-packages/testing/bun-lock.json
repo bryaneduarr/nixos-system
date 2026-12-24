@@ -1,0 +1,7 @@
+{
+  "packages": {
+    "browser": ["browser@2.0.0", "", { "optionalDependencies": { "browser-linux-x64": "2.0.0", "browser-linux-x64-musl": "2.0.0" } }, "sha512-new"],
+    "browser-linux-x64": ["browser-linux-x64@2.0.0", "", { "os": "linux", "cpu": "x64" }, "sha512-new"],
+    "browser-linux-x64-musl": ["browser-linux-x64-musl@2.0.0", "", { "os": "linux", "cpu": "x64" }, "sha512-new"]
+  }
+}

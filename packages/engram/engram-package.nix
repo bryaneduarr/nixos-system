@@ -1,8 +1,8 @@
 {
   buildGoModule,
   fetchFromGitHub,
-  git,
   lib,
+  versionCheckHook,
 }:
 let
   version = "2.2.1";
@@ -22,7 +22,10 @@ buildGoModule {
 
   subPackages = [ "cmd/engram" ];
 
-  nativeCheckInputs = [ git ];
+  doCheck = false;
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [ versionCheckHook ];
+  versionCheckProgramArg = "version";
 
   ldflags = [
     "-s"

@@ -20,8 +20,8 @@ build_only() {
     rebuild_without_steps build
     return 0
   fi
-  check_configuration
-  build_system --out-link result
+  check_configuration || stop_after_failed_rebuild
+  build_system --out-link result || stop_after_failed_rebuild
   finish_run "Done. The new system is in ./result and was not activated."
 }
 
@@ -31,8 +31,8 @@ show_what_would_be_built() {
     rebuild_without_steps dry-build
     return 0
   fi
-  check_configuration
-  build_system --dry-run
+  check_configuration || stop_after_failed_rebuild
+  build_system --dry-run || stop_after_failed_rebuild
   printf '\n'
   tail -c "+$((step_log_start + 1))" "$log_file" | grep -E '^(  /nix/store/|this |these )' || true
   finish_run "Nothing was built or activated."
@@ -41,7 +41,7 @@ show_what_would_be_built() {
 switch_to_checkout() {
   ask_for_sudo
   print_heading Rebuilding "$rebuild_target"
-  rebuild_system
+  rebuild_system || stop_after_failed_rebuild
   install_missing_tools
   announce_result
 }

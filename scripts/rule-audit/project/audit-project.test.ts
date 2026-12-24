@@ -17,7 +17,7 @@ beforeEach(() => {
 
 afterEach(() => rmSync(root, { recursive: true }));
 
-function runProgram(...commandArguments: readonly string[]): { exitCode: number; output: string } {
+function runProgram(...commandArguments: readonly string[]): { exitCode: number | null; output: string } {
   const { exitCode, stdout, stderr } = Bun.spawnSync([process.execPath, PROGRAM, ...commandArguments], { cwd: root });
   return { exitCode, output: stdout.toString() + stderr.toString() };
 }

@@ -1,11 +1,10 @@
 # shellcheck disable=SC2034,SC2154
-update_antigravity_cli() {
-  local -r manifest_base_url="https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests"
-  local -r release_file="$1/$antigravity_release_file"
+update_antigravity() {
+  local -r release_file="$run_directory/copies/antigravity/$antigravity_file"
   local x86_64_manifest aarch64_manifest release
 
-  x86_64_manifest="$(curl -fsSL "$manifest_base_url/linux_amd64.json")"
-  aarch64_manifest="$(curl -fsSL "$manifest_base_url/linux_arm64.json")"
+  x86_64_manifest="$(curl -fsSL "$antigravity_manifests/linux_amd64.json")"
+  aarch64_manifest="$(curl -fsSL "$antigravity_manifests/linux_arm64.json")"
   release="$(
     jq -n --argjson x86_64 "$x86_64_manifest" --argjson aarch64 "$aarch64_manifest" '
       def source:

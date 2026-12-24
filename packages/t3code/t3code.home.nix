@@ -25,9 +25,7 @@ let
 
   desktopUpdater = pkgs.writeShellApplication {
     name = "t3code-update";
-    text = ''
-      exec ${installer}/bin/t3code-install --update-desktop "$@"
-    '';
+    text = ''exec nfu t3code "$@"'';
   };
 in
 {

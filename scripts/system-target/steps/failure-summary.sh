@@ -2,8 +2,8 @@
 readonly offline_messages="Could not resolve host|Could not connect to server|Couldn't connect to server|don't have Internet access|DNSResolveFailed|ConnectionRefused|ENOTFOUND|EAI_AGAIN|ECONNREFUSED|Network is unreachable|Temporary failure in name resolution"
 
 read_step_log() {
-  if [[ -f "$run_directory/failed-job.log" ]]; then
-    cat "$run_directory/failed-job.log"
+  if [[ -n "${failed_log:-}" ]]; then
+    cat "$failed_log"
   else
     tail -c "+$((step_log_start + 1))" "$log_file"
   fi | sed -E $'s/\e\\[[0-9;]*[A-Za-z]//g; s/\r/\\n/g'

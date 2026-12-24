@@ -31,10 +31,18 @@ let
       hash = "sha512-CytJ/5tnzrS+J/74be2P5aCOsS/mmGRHys/Si+IYC4ucrbnWAmES/dYdxGJjeUCECRcoFUilZAysdjlwqUjXIA==";
     };
 
+    nativeBuildInputs = [
+      jq
+      nodejs
+    ];
+
     installPhase = ''
       runHook preInstall
       mkdir -p $out/lib/chrome-devtools-mcp
       cp -r . $out/lib/chrome-devtools-mcp
+      entry="$out/lib/chrome-devtools-mcp/$(jq -er '.bin["chrome-devtools-mcp"]' package.json)"
+      node "$entry" --version
+      ln -s "$entry" $out/lib/chrome-devtools-mcp.js
       runHook postInstall
     '';
   });
@@ -65,7 +73,7 @@ in
       nodejs
       util-linux
     ];
-    runtimeEnv.AGENT_CHROME_MCP_ENTRY = "${chromeDevtoolsMcp}/lib/chrome-devtools-mcp/build/src/bin/chrome-devtools-mcp.js";
+    runtimeEnv.AGENT_CHROME_MCP_ENTRY = "${chromeDevtoolsMcp}/lib/chrome-devtools-mcp.js";
     text = builtins.readFile ./agent-chrome-mcp.sh;
   };
 }

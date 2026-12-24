@@ -20,6 +20,7 @@ let
     "pi"
     "readlink"
     "sudo"
+    "t3"
     "tsc"
     "uname"
     "vtsls"
@@ -64,6 +65,7 @@ let
           pkgs.gawk
           pkgs.gnugrep
           pkgs.gnutar
+          pkgs.gzip
           pkgs.jq
           pkgs.util-linux
         ];
@@ -77,6 +79,8 @@ let
         chmod +x "$stubs"/*
         patchShebangs "$stubs"
         scripts_source=${../.}
+        t3code_installer=${../../packages/t3code/install.sh}
+        bun_sources=${../../packages/bun}
         source ${./run-stubbed-case.sh}
 
         ${lib.concatStrings (lib.mapAttrsToList runCase cases)}

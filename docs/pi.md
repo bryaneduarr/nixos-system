@@ -111,4 +111,4 @@ Installation:
 
 Run `bun install` and `bun run check` in `packages/pi/`, or `nix build .#checks.x86_64-linux.pi`. Color tests need `COLORTERM=truecolor`.
 
-After each change to `bun.lock`, set `outputHash` in `pi-check.nix` to a fake value and build to get the new one. With an old hash, Nix checks against the old packages and hides type errors.
+Both builds read `package-lock.json` and download each package on its own with the checksum from that file, so there is no separate hash to maintain and a new version downloads only itself. Packages for other processors and systems are left out.

@@ -5,6 +5,8 @@ command_name="${0##*/}"
 if [[ "$command_name" != readlink && "$command_name" != uname ]]; then
   printf '%s\0' "$command_name" "$@" | jq -cRs 'split("\u0000") | .[:-1]' >>"$COMMAND_LOG"
 fi
+# shellcheck source=/dev/null
+source "$HOME/nixos-system/scripts/update-all-packages/testing/stubbed-registries.sh"
 sudo_ticket="$HOME/sudo-ticket"
 new_system="$HOME/new-system"
 
@@ -86,58 +88,13 @@ build_packages() {
   } >&2
 }
 
-update_lock() {
-  if [[ "${TEST_FAILURE:-}" == offline ]]; then
-    sleep 5
-  fi
-  pause
-  if [[ "${TEST_FAILURE:-}" == flake-input ]]; then
-    echo "warning: could not get HEAD ref; using expired cached ref 'refs/heads/main'" >&2
-  fi
-  if [[ "${TEST_CURRENT:-}" != true ]]; then
-    sed -i 's/old-revision/new-revision/' "${1#path:}/flake.lock"
-  fi
-}
-
 run_nix() {
   case "$1 $2" in
     "path-info --derivation") evaluate_system ;;
     "flake update") update_lock "$4" ;;
-    "eval --raw") echo /nix/store/prefetch-npm-deps ;;
-    "build --no-link")
-      if [[ "${TEST_CURRENT:-}" == pi ]]; then
-        return 1
-      fi
-      pause
-      echo "            got:    sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" >&2
-      return 1
-      ;;
+    "flake prefetch") prefetch_source ;;
+    "build --no-link") build_from_copy "${*: -1}" ;;
     "build --verbose") build_packages "$@" ;;
-  esac
-}
-
-run_curl() {
-  local digest
-  if [[ "${TEST_FAILURE:-}" == offline ]]; then
-    echo "curl: (6) Could not resolve host: ${*: -1}" >&2
-    return 6
-  fi
-  digest="$(printf '%0128d' 0)"
-  jq -n --arg digest "$digest" '{ version: "1.0.0", url: "https://example.com/cli.tar.gz", sha512: $digest }'
-}
-
-run_bun() {
-  case "$1" in
-    add)
-      pause
-      if [[ "${TEST_FAILURE:-}" == pi-packages ]]; then
-        echo "error: No version matching \"latest\" found for specifier \"knip\"" >&2
-        return 1
-      fi
-      if [[ -z "${TEST_CURRENT:-}" ]]; then
-        sed -i 's/"1\.0\.0"/"2.0.0"/' "$3/package.json" "$3/package-lock.json"
-      fi
-      ;;
   esac
 }
 
@@ -153,10 +110,14 @@ switch_to_new_system() {
 }
 
 run_tool_installer() {
-  if [[ "$1" == missing ]]; then
-    printf '%s' "${TEST_MISSING_TOOLS:-}"
-    return 0
-  fi
+  case "$*" in
+    missing)
+      printf '%s' "${TEST_MISSING_TOOLS:-}"
+      return 0
+      ;;
+    install) ;;
+    *) return 2 ;;
+  esac
   pause
   if [[ "${TEST_FAILURE:-}" == tools ]]; then
     echo "error: skills failed to resolve" >&2
@@ -185,6 +146,8 @@ case "$command_name" in
     ;;
   curl) run_curl "$@" ;;
   bun) run_bun "$@" ;;
+  npm) run_npm "$@" ;;
+  t3) run_t3 "$@" ;;
   bun-global-tools) run_tool_installer "$@" ;;
   nixos-rebuild)
     if [[ "$1 ${2:-}" == "switch --store-path" ]]; then

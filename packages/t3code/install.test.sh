@@ -150,6 +150,15 @@ run_installer
 expect_success
 expect_requested /releases/tags/v1.0.0-nightly.20261002.1
 
+start_case 'preview update keeps the file of a running app'
+install_existing_binaries
+exec 8<"$appimage"
+extra_env=(T3CODE_CHANNEL=preview T3CODE_VERSION=1.0.0-preview.20261002.1)
+run_installer --update-desktop
+expect_success
+expect_content "$appimage" "$payload"
+[ "$(cat <&8)" = 'existing desktop version' ] || fail 'the open file changed'
+
 start_case 'no matching release installs nothing'
 write_releases "$(release v1.0.0-preview.20261002.1)"
 run_installer

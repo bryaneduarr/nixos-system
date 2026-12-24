@@ -20,11 +20,14 @@ in
           curl
           diffutils
           gawk
+          git
           gnugrep
           gnused
           gnutar
+          gzip
           jq
           nodejs_latest
+          util-linux
         ];
         text = ''exec bash "$HOME/nixos-system/scripts/update-all-packages/update-all-packages.sh" "$@"'';
       })

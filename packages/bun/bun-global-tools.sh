@@ -1,6 +1,4 @@
-export BUN_INSTALL="$HOME/.bun"
-readonly installed_directory="$BUN_INSTALL/install/global/node_modules"
-
+# shellcheck disable=SC2154
 package_name() {
   local scope=""
   local name="$1"
@@ -14,7 +12,19 @@ package_name() {
 list_missing() {
   local package
   for package in "$@"; do
-    if [[ ! -f "$installed_directory/$(package_name "$package")/package.json" ]]; then
+    if [[ ! -f "$bun_global_directory/node_modules/$(package_name "$package")/package.json" ]]; then
+      printf '%s\n' "$package"
+    fi
+  done
+}
+
+list_missing_trusted() {
+  local package
+  list_missing "$@"
+  for package in "$@"; do
+    if [[ -z "$(list_missing "$package")" ]] &&
+      ! jq -e --arg name "$(package_name "$package")" '.trustedDependencies // [] | index($name)' \
+        "$bun_global_directory/package.json" >/dev/null 2>&1; then
       printf '%s\n' "$package"
     fi
   done
@@ -30,42 +40,27 @@ install_missing() {
   local package status=0
   local -a missing missing_trusted
   mapfile -t missing < <(list_missing "${GLOBAL_PACKAGES[@]}")
-  mapfile -t missing_trusted < <(list_missing "${TRUSTED_GLOBAL_PACKAGES[@]}")
+  mapfile -t missing_trusted < <(list_missing_trusted "${TRUSTED_GLOBAL_PACKAGES[@]}")
   for package in "${missing[@]}"; do
-    bun install -g "$package" || status=$?
+    install_global_packages "$package" || status=$?
   done
   for package in "${missing_trusted[@]}"; do
-    bun install -g --trust "$package" || status=$?
+    install_global_packages --trust "$package" || status=$?
   done
   return "$status"
 }
 
-update_all() {
-  local install_status=0 update_status=0 cleanup_status=0
-  install_missing || install_status=$?
-  bun update --global --latest --no-cache || update_status=$?
-  bun pm --global cache rm || cleanup_status=$?
-  if ((update_status != 0)); then
-    return "$update_status"
-  fi
-  if ((install_status != 0)); then
-    return "$install_status"
-  fi
-  return "$cleanup_status"
-}
-
 case "${1:-}" in
-  missing) list_missing "${GLOBAL_PACKAGES[@]}" "${TRUSTED_GLOBAL_PACKAGES[@]}" ;;
+  missing)
+    list_missing "${GLOBAL_PACKAGES[@]}"
+    list_missing_trusted "${TRUSTED_GLOBAL_PACKAGES[@]}"
+    ;;
   install)
     wait_for_maintenance_lock
     install_missing
     ;;
-  update)
-    wait_for_maintenance_lock
-    update_all
-    ;;
   *)
-    printf 'Usage: bun-global-tools missing|install|update\n' >&2
+    printf 'Usage: bun-global-tools missing|install\n' >&2
     exit 2
     ;;
 esac

@@ -9,7 +9,7 @@ let
     (
       words "nix path-info --derivation"
       ++ arguments
-      ++ [ "path:@repo@#nixosConfigurations.${target}.config.system.build.toplevel" ]
+      ++ [ "path:@run@/checkout#nixosConfigurations.${target}.config.system.build.toplevel" ]
     )
     (words "nix-store --query --outputs ${derivation}")
   ];

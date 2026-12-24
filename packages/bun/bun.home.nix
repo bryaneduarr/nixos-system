@@ -15,20 +15,28 @@ let
       pkgs.coreutils
       pkgs.bash
       pkgs.git
+      pkgs.gnugrep
+      pkgs.jq
       pkgs.util-linux
     ];
     runtimeEnv = {
       GLOBAL_PACKAGES = [
         "@openai/codex@latest"
         "@anthropic-ai/claude-code"
-        "tree-sitter-cli"
         "npm-check-updates"
         "skills"
       ]
       ++ cfg.extraGlobalPackages;
-      TRUSTED_GLOBAL_PACKAGES = [ "opencode-ai@latest" ];
+      TRUSTED_GLOBAL_PACKAGES = [
+        "opencode-ai@latest"
+        "tree-sitter-cli"
+      ];
     };
-    text = builtins.readFile ./bun-global-tools.sh;
+    text = ''
+      unused_variants_filter=${./unused-variants.jq}
+      ${builtins.readFile ./install-global-packages.sh}
+      ${builtins.readFile ./bun-global-tools.sh}
+    '';
   };
 in
 {

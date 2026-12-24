@@ -1,4 +1,8 @@
 # shellcheck disable=SC2034,SC2154
+system_was_changed=false
+failed_cause=""
+failed_outcome=""
+
 prepare_rebuild() {
   shared_nix_arguments=("${build_limit_args[@]}")
   rebuild_arguments=("$@")
@@ -36,9 +40,30 @@ rebuild_without_steps() {
   system_path="$(readlink -f /run/current-system)"
 }
 
+record_failed_rebuild() {
+  failed_cause="$(explain_failure)"
+  failed_outcome="$1"
+  failed_status="$step_status"
+}
+
+stop_after_failed_rebuild() {
+  step_status="$failed_status"
+  finish_failed_run "$failed_cause" "$failed_outcome"
+}
+
+use_running_system() {
+  system_path="$(readlink -f /run/current-system)"
+}
+
+copy_checkout_to() {
+  mkdir -p "$1"
+  { tar -C "$repo_root" --exclude=./.git --exclude=node_modules -cf - . || (($? == 1)); } | tar -C "$1" -xf -
+}
+
 read_configuration() {
+  copy_checkout_to "$run_directory/checkout"
   if ! nix path-info --derivation "${shared_nix_arguments[@]}" \
-    "$flake_ref#nixosConfigurations.$rebuild_target.config.system.build.toplevel" \
+    "path:$run_directory/checkout#nixosConfigurations.$rebuild_target.config.system.build.toplevel" \
     >"$run_directory/derivation"; then
     report_progress "configuration is not valid"
     return 1
@@ -49,7 +74,8 @@ read_configuration() {
 check_configuration() {
   run_step Check "reading configuration" read_configuration
   if ((step_status != 0)); then
-    finish_failed_run "$(explain_failure)" "Your running system was not changed."
+    record_failed_rebuild "Your running system was not changed."
+    return 1
   fi
   system_derivation="$(<"$run_directory/derivation")"
   system_path="$(nix-store --query --outputs "$system_derivation")"
@@ -103,7 +129,8 @@ build_derivation() {
 build_system() {
   run_step Build "preparing" build_derivation "$@"
   if ((step_status != 0)); then
-    finish_failed_run "$(explain_failure)" "Your running system was not changed."
+    record_failed_rebuild "Your running system was not changed."
+    return 1
   fi
 }
 
@@ -130,23 +157,24 @@ activate_system() {
     if system_is_active; then
       outcome="The new system is running, but a part of it did not start."
     fi
-    finish_failed_run "$(explain_failure)" "$outcome"
+    record_failed_rebuild "$outcome"
+    return 1
   fi
 }
 
 rebuild_system() {
-  system_was_changed=true
   if [[ "$can_split_steps" == false ]]; then
     rebuild_without_steps switch
+    system_was_changed=true
     return 0
   fi
-  check_configuration
+  check_configuration || return 1
   if system_is_active && system_starts_by_default; then
-    system_was_changed=false
     return 0
   fi
-  build_system --no-link
-  activate_system
+  build_system --no-link || return 1
+  activate_system || return 1
+  system_was_changed=true
 }
 
 announce_result() {
