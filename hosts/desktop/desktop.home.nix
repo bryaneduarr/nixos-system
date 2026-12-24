@@ -30,7 +30,6 @@ _: {
 
     onedrive = {
       enable = true;
-      # Remote names are case-sensitive and must match the section in rclone.conf.
       remote = "OneDrive";
     };
 
