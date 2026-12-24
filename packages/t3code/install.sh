@@ -127,13 +127,13 @@ if [ -n "$version" ] && [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-(nightly|pre
   fail "T3CODE_VERSION must be a release version."
 fi
 
-install -d "$app_directory"
-exec 9>"$app_directory/.install.lock"
-flock 9
-
 if [ -s "$appimage" ] && [ -x "$cli_directory/t3" ] && [ "$update_desktop" = false ]; then
   exit 0
 fi
+
+install -d "$app_directory"
+exec 9>"$app_directory/.install.lock"
+flock 9
 
 staging_directory="$(mktemp -d "$app_directory/.install-XXXXXX")"
 trap cleanup EXIT
