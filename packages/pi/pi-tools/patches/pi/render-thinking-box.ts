@@ -1,10 +1,6 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
-
-// Must match THINKING_BOX_RENDERER_KEY in the harness thinking box constants.
-const RENDERER_KEY = "pi.harness.renderThinkingBox";
+import { THINKING_BOX_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const THINKING_REGION = "new MouseRegion(harnessThinkingWhenVisible(thinkingComponent),";
 const THINKING_BOXED_REGION =
@@ -12,7 +8,7 @@ const THINKING_BOXED_REGION =
 
 const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_HELPER = `function harnessThinkingBoxComponent(component) {
-    const renderBox = Reflect.get(globalThis, "${RENDERER_KEY}");
+    const renderBox = Reflect.get(globalThis, "${THINKING_BOX_RENDERER_KEY}");
     if (typeof renderBox !== "function")
         return component;
     return {
@@ -25,7 +21,7 @@ const MODULAR_HELPER = `function harnessThinkingBoxComponent(component) {
 const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_HELPER = [
   "function harnessThinkingBoxComponent(component){",
-  `let renderBox=Reflect.get(globalThis,"${RENDERER_KEY}");`,
+  `let renderBox=Reflect.get(globalThis,"${THINKING_BOX_RENDERER_KEY}");`,
   'if(typeof renderBox!="function")return component;',
   "return{render:width=>renderBox(width,contentWidth=>component.render(contentWidth)),",
   "invalidate(){component.invalidate()}}}",

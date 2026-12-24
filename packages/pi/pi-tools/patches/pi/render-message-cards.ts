@@ -1,13 +1,9 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
-
-// Must match MESSAGE_CARD_RENDERER_KEY in the harness transcript constants.
-const RENDERER_KEY = "pi.harness.renderMessageCard";
+import { MESSAGE_CARD_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const MODULAR_HELPER = `function harnessCardLines(kind, width, renderContent) {
-    const renderCard = Reflect.get(globalThis, "${RENDERER_KEY}");
+    const renderCard = Reflect.get(globalThis, "${MESSAGE_CARD_RENDERER_KEY}");
     return typeof renderCard === "function" ? renderCard(kind, width, renderContent) : renderContent(width);
 }
 `;
@@ -22,7 +18,7 @@ const MODULAR_REPLY_HELPER = `function harnessFinalReply(message, reply) {
 `;
 const BUNDLED_HELPER = [
   "function harnessCardLines(kind,width,renderContent){",
-  `let renderCard=Reflect.get(globalThis,"${RENDERER_KEY}");`,
+  `let renderCard=Reflect.get(globalThis,"${MESSAGE_CARD_RENDERER_KEY}");`,
   'return typeof renderCard=="function"?renderCard(kind,width,renderContent):renderContent(width)}',
   "function harnessFinalReply(message,reply){",
   'return message.content.some(content=>content.type==="toolCall")?reply:',

@@ -1,7 +1,9 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
+import {
+  TURN_DIVIDER_RENDERER_KEY,
+  TURN_VIEW_KEY,
+} from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const TURN_BOUNDS = `function harnessTurnBounds(children, turnsFromLatest) {
     const starts = [];
@@ -20,11 +22,11 @@ const TURN_BOUNDS = `function harnessTurnBounds(children, turnsFromLatest) {
 `;
 
 const TURN_RENDER = `render(width) {
-        const view = Reflect.get(globalThis, "pi.harness.turnView");
+        const view = Reflect.get(globalThis, "${TURN_VIEW_KEY}");
         const children = this.children;
         const bounds = view && view.hidden === true ? harnessTurnBounds(children, view.turnsFromLatest) : undefined;
         if (bounds === undefined) return this.renderToolFiltered(width);
-        const renderDivider = Reflect.get(globalThis, "pi.harness.renderTurnDivider");
+        const renderDivider = Reflect.get(globalThis, "${TURN_DIVIDER_RENDERER_KEY}");
         const divider = (direction, hiddenCount) => hiddenCount > 0 && typeof renderDivider === "function" ? renderDivider({ direction, hiddenCount, width }) : [];
         this.children = children.slice(bounds.begin, bounds.end);
         try {

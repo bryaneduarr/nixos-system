@@ -1,17 +1,13 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
-
-// Must match API_ERROR_RENDERER_KEY in the harness transcript constants.
-const RENDERER_KEY = "pi.harness.renderApiError";
+import { API_ERROR_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const MODULAR_PI_ERROR_TEXT = `new Text(theme.fg("error", \`Error: \${errorMsg}\`), this.outputPad, 0)`;
 const MODULAR_ERROR_TEXT = `this.contentContainer.addChild(${MODULAR_PI_ERROR_TEXT});`;
 const MODULAR_ERROR_BOX = `this.contentContainer.addChild(harnessApiErrorComponent(errorMsg) ?? ${MODULAR_PI_ERROR_TEXT});`;
 const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_RENDERER = `function harnessApiErrorComponent(errorMessage) {
-    const renderApiError = Reflect.get(globalThis, "${RENDERER_KEY}");
+    const renderApiError = Reflect.get(globalThis, "${API_ERROR_RENDERER_KEY}");
     if (typeof renderApiError !== "function")
         return undefined;
     return { render: (width) => renderApiError(errorMessage, width), invalidate() { } };
@@ -24,7 +20,7 @@ const BUNDLED_ERROR_BOX = `this.contentContainer.addChild(harnessApiErrorCompone
 const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_RENDERER = [
   "function harnessApiErrorComponent(errorMessage){",
-  `let renderApiError=Reflect.get(globalThis,"${RENDERER_KEY}");`,
+  `let renderApiError=Reflect.get(globalThis,"${API_ERROR_RENDERER_KEY}");`,
   'return typeof renderApiError!="function"?void 0:',
   "{render:width=>renderApiError(errorMessage,width),invalidate(){}}}",
 ].join("");

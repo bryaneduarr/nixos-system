@@ -1,7 +1,5 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const MODULAR_SUBMIT_BEFORE = [
   "            this.flushPendingBashComponents();",

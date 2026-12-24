@@ -1,11 +1,7 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
+import { WARNING_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
-// Must match WARNING_RENDERER_KEY in the harness transcript constants.
-const RENDERER_KEY = "pi.harness.createWarningRenderer";
-// The chat container filter in the hidden assistant spacing patch hides components carrying this marker.
 const HISTORY_ENTRY_MARKER = "harnessHistoryEntry";
 
 const MODULAR_WARNING_TEXT = [
@@ -24,7 +20,7 @@ const MODULAR_WARNING_BOX = [
 ].join("\n");
 const MODULAR_CLASS = "export class InteractiveMode {";
 const MODULAR_RENDERER = `function harnessWarningComponent(warningMessage) {
-    const createWarningRenderer = Reflect.get(globalThis, "${RENDERER_KEY}");
+    const createWarningRenderer = Reflect.get(globalThis, "${WARNING_RENDERER_KEY}");
     if (typeof createWarningRenderer !== "function")
         return undefined;
     const render = createWarningRenderer(warningMessage);
@@ -47,7 +43,7 @@ const BUNDLED_WARNING_BOX = [
 const BUNDLED_CLASS = "var InteractiveMode=class";
 const BUNDLED_RENDERER = [
   "function harnessWarningComponent(warningMessage){",
-  `let createWarningRenderer=Reflect.get(globalThis,"${RENDERER_KEY}");`,
+  `let createWarningRenderer=Reflect.get(globalThis,"${WARNING_RENDERER_KEY}");`,
   'if(typeof createWarningRenderer!="function")return;',
   `return{${HISTORY_ENTRY_MARKER}:!0,render:createWarningRenderer(warningMessage),invalidate(){}}}`,
 ].join("");

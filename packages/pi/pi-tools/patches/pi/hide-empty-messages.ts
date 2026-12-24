@@ -1,7 +1,6 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
+import { TOOL_HISTORY_VISIBLE_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const packagePath = readPackagePath();
 
@@ -48,7 +47,7 @@ const BUNDLED_MODEL_STATUSES = [
 
 const modularFilter = `class HarnessFilteredChatContainer extends Container {
     render(width) {
-        if (Reflect.get(globalThis, "pi.harness.toolHistoryVisible") !== false)
+        if (Reflect.get(globalThis, "${TOOL_HISTORY_VISIBLE_KEY}") !== false)
             return super.render(width);
         const children = this.children;
         this.children = children.filter((child) => !(child instanceof ToolExecutionComponent) &&
@@ -83,7 +82,7 @@ replaceOnce(bundledChunkPath, BUNDLED_RENDER_BEFORE, BUNDLED_RENDER_AFTER);
 
 const bundledFilter = [
   "var HarnessFilteredChatContainer=class extends Container{render(width){",
-  'if(Reflect.get(globalThis,"pi.harness.toolHistoryVisible")!==false)return super.render(width);',
+  `if(Reflect.get(globalThis,"${TOOL_HISTORY_VISIBLE_KEY}")!==false)return super.render(width);`,
   "let children=this.children;",
   "this.children=children.filter(child=>!(child instanceof ToolExecutionComponent)&&",
   "child.harnessHistoryEntry!==!0&&",

@@ -1,10 +1,6 @@
 import { join } from "node:path";
-import { findBundledChunkContaining } from "../../source-edit/find-bundled-chunk-containing.service.ts";
-import { readPackagePath } from "../../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../../source-edit/replace-once.service.ts";
-
-// Must match TRANSCRIPT_VISIBILITY_KEY in the harness visibility constants.
-const VISIBILITY_KEY = "pi.harness.toolHistoryVisible";
+import { TOOL_HISTORY_VISIBLE_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const THINKING_STATUS = `\`Thinking blocks: \${this.hideThinkingBlock ? "hidden" : "visible"}\``;
 const MODULAR_THINKING_STATUS = `        this.showStatus(${THINKING_STATUS});\n`;
@@ -18,7 +14,7 @@ const MODULAR_SPACER_HIDEABLE = [
 const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_HELPER = `function harnessThinkingWhenVisible(component) {
     return {
-        render: (width) => Reflect.get(globalThis, "${VISIBILITY_KEY}") === false ? [] : component.render(width),
+        render: (width) => Reflect.get(globalThis, "${TOOL_HISTORY_VISIBLE_KEY}") === false ? [] : component.render(width),
         invalidate() { component.invalidate(); },
     };
 }
@@ -31,7 +27,7 @@ const BUNDLED_SPACER_HIDEABLE =
 const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_HELPER = [
   "function harnessThinkingWhenVisible(component){",
-  `return{render:width=>Reflect.get(globalThis,"${VISIBILITY_KEY}")===false?[]:component.render(width),`,
+  `return{render:width=>Reflect.get(globalThis,"${TOOL_HISTORY_VISIBLE_KEY}")===false?[]:component.render(width),`,
   "invalidate(){component.invalidate()}}}",
 ].join("");
 

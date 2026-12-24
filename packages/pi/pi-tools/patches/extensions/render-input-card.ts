@@ -1,14 +1,11 @@
 import { join } from "node:path";
-import { readPackagePath } from "../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../source-edit/replace-once.service.ts";
-
-// Must match INPUT_CARD_RENDERER_KEY in the harness transcript constants.
-const RENDERER_KEY = "pi.harness.renderInputCard";
+import { INPUT_CARD_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const EDITOR_RENDER_START = "      editor.render = (width: number): string[] => {\n";
 const EDITOR_RENDER_WITH_INPUT_CARD = [
   EDITOR_RENDER_START,
-  `        const renderInputCard = Reflect.get(globalThis, "${RENDERER_KEY}");\n`,
+  `        const renderInputCard = Reflect.get(globalThis, "${INPUT_CARD_RENDERER_KEY}");\n`,
   '        if (typeof renderInputCard === "function") return renderInputCard(width, originalRender);\n',
 ].join("");
 

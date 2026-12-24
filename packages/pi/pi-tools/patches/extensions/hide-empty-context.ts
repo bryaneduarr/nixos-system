@@ -1,6 +1,5 @@
 import { join } from "node:path";
-import { readPackagePath } from "../source-edit/read-package-path.service.ts";
-import { replaceOnce } from "../source-edit/replace-once.service.ts";
+import { readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const CONTEXT_SEGMENT_GUARD = [
   '  id: "context_pct",',
