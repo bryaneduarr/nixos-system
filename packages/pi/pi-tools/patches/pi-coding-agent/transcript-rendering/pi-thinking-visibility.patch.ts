@@ -10,10 +10,11 @@ const THINKING_STATUS = `\`Thinking blocks: \${this.hideThinkingBlock ? "hidden"
 const MODULAR_THINKING_STATUS = `        this.showStatus(${THINKING_STATUS});\n`;
 const MODULAR_REGION = "new MouseRegion(thinkingComponent,";
 const MODULAR_REGION_HIDEABLE = "new MouseRegion(harnessThinkingWhenVisible(thinkingComponent),";
-const MODULAR_SPACER =
-  "if (hasVisibleContentAfter) {\n                    this.contentContainer.addChild(new Spacer(1));";
-const MODULAR_SPACER_HIDEABLE =
-  "if (hasVisibleContentAfter) {\n                    this.contentContainer.addChild(harnessThinkingWhenVisible(new Spacer(1)));";
+const MODULAR_SPACER = "this.contentContainer.addChild(new Spacer(1));\n                needsSpacer = false;";
+const MODULAR_SPACER_HIDEABLE = [
+  "this.contentContainer.addChild(thinkingRunIndex > 0 ? harnessThinkingWhenVisible(new Spacer(1)) : new Spacer(1));",
+  "                needsSpacer = false;",
+].join("\n");
 const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_HELPER = `function harnessThinkingWhenVisible(component) {
     return {
@@ -24,9 +25,9 @@ const MODULAR_HELPER = `function harnessThinkingWhenVisible(component) {
 `;
 
 const BUNDLED_THINKING_STATUS = `,this.showStatus(\`Thinking blocks: \${this.hideThinkingBlock?"hidden":"visible"}\`)`;
-const BUNDLED_SPACER = "hasVisibleContentAfter&&this.contentContainer.addChild(new Spacer(1))";
+const BUNDLED_SPACER = "needsSpacer&&(this.contentContainer.addChild(new Spacer(1)),needsSpacer=!1)";
 const BUNDLED_SPACER_HIDEABLE =
-  "hasVisibleContentAfter&&this.contentContainer.addChild(harnessThinkingWhenVisible(new Spacer(1)))";
+  "needsSpacer&&(this.contentContainer.addChild(thinkingRunIndex>0?harnessThinkingWhenVisible(new Spacer(1)):new Spacer(1)),needsSpacer=!1)";
 const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_HELPER = [
   "function harnessThinkingWhenVisible(component){",

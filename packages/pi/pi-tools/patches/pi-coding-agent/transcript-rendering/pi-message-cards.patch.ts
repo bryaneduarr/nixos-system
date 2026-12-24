@@ -29,34 +29,35 @@ const BUNDLED_HELPER = [
   '{render:width=>harnessCardLines("agent",width,contentWidth=>reply.render(contentWidth)),invalidate:()=>reply.invalidate()}}',
 ].join("");
 
-const MODULAR_RENDER = "const lines = super.render(width);";
-const MODULAR_USER_CARD_RENDER =
-  'const lines = harnessCardLines("user", width, (contentWidth) => super.render(contentWidth));';
+const MODULAR_USER_RENDER = "const lines = super.render(width);\n        if (lines.length === 0) {";
+const MODULAR_USER_CARD_RENDER = [
+  'const lines = harnessCardLines("user", width, (contentWidth) => super.render(contentWidth));',
+  "        if (lines.length === 0) {",
+].join("\n");
 
 const MODULAR_REPLY = [
-  "this.contentContainer.addChild(new Markdown(content.text.trim(), this.outputPad, 0, this.markdownTheme, undefined, {",
-  '                    transform: createMarkdownTransform("assistant", this.isStreaming, this.markdownTransformers),',
-  "                }));",
+  'addVisibleChild(markdownBlock("text", text, () => new Markdown(text, this.outputPad, 0, this.markdownTheme, undefined, {',
+  '                    transform: createMarkdownTransform("assistant", () => this.isStreaming, this.markdownTransformers, this.messageId, this.timestamp),',
+  "                })));",
 ].join("\n");
 const MODULAR_REPLY_CARD = [
-  "this.contentContainer.addChild(harnessFinalReply(message, new Markdown(content.text.trim(), this.outputPad, 0, this.markdownTheme, undefined, {",
-  '                    transform: createMarkdownTransform("assistant", this.isStreaming, this.markdownTransformers),',
-  "                })));",
+  'addVisibleChild(harnessFinalReply(message, markdownBlock("text", text, () => new Markdown(text, this.outputPad, 0, this.markdownTheme, undefined, {',
+  '                    transform: createMarkdownTransform("assistant", () => this.isStreaming, this.markdownTransformers, this.messageId, this.timestamp),',
+  "                }))));",
 ].join("\n");
 
 const BUNDLED_REPLY = [
-  "this.contentContainer.addChild(new Markdown(content.text.trim(),this.outputPad,0,this.markdownTheme,void 0,",
-  '{transform:createMarkdownTransform("assistant",this.isStreaming,this.markdownTransformers)}));',
+  'addVisibleChild(markdownBlock("text",text,()=>new Markdown(text,this.outputPad,0,this.markdownTheme,void 0,',
+  '{transform:createMarkdownTransform("assistant",()=>this.isStreaming,this.markdownTransformers,this.messageId,this.timestamp)})))',
 ].join("");
 const BUNDLED_REPLY_CARD = [
-  "this.contentContainer.addChild(harnessFinalReply(message,new Markdown(content.text.trim(),this.outputPad,0,this.markdownTheme,void 0,",
-  '{transform:createMarkdownTransform("assistant",this.isStreaming,this.markdownTransformers)})));',
+  'addVisibleChild(harnessFinalReply(message,markdownBlock("text",text,()=>new Markdown(text,this.outputPad,0,this.markdownTheme,void 0,',
+  '{transform:createMarkdownTransform("assistant",()=>this.isStreaming,this.markdownTransformers,this.messageId,this.timestamp)}))))',
 ].join("");
-const BUNDLED_USER_RENDER =
-  "render(width){let lines=super.render(width);return lines.length===0||(lines[0]=OSC133_ZONE_START2";
+const BUNDLED_USER_RENDER = "render(width){let lines=super.render(width);if(lines.length===0)return lines;";
 const BUNDLED_USER_CARD_RENDER = [
   'render(width){let lines=harnessCardLines("user",width,contentWidth=>super.render(contentWidth));',
-  "return lines.length===0||(lines[0]=OSC133_ZONE_START2",
+  "if(lines.length===0)return lines;",
 ].join("");
 const BUNDLED_FIRST_ZONE_DECLARATION = "var OSC133_ZONE_START=";
 
@@ -73,7 +74,7 @@ replaceOnce(assistantPath, MODULAR_REPLY, MODULAR_REPLY_CARD);
 
 const userPath = join(componentsPath, "user-message.js");
 replaceOnce(userPath, "export class UserMessageComponent", `${MODULAR_HELPER}export class UserMessageComponent`);
-replaceOnce(userPath, MODULAR_RENDER, MODULAR_USER_CARD_RENDER);
+replaceOnce(userPath, MODULAR_USER_RENDER, MODULAR_USER_CARD_RENDER);
 
 const bundledChunkPath = findBundledChunkContaining(packagePath, BUNDLED_REPLY);
 replaceOnce(bundledChunkPath, BUNDLED_FIRST_ZONE_DECLARATION, `${BUNDLED_HELPER}${BUNDLED_FIRST_ZONE_DECLARATION}`);

@@ -17,12 +17,13 @@ const ASSISTANT_RENDER_AFTER = [
 const BUNDLED_RENDER_BEFORE = [
   "render(width){",
   "let lines=super.render(width);",
-  "return this.hasToolCalls||lines.length===0||",
+  "if(this.hasToolCalls||lines.length===0)return lines;",
 ].join("");
 const BUNDLED_RENDER_AFTER = [
   "render(width){",
   "let lines=super.render(width);",
-  'return lines.every(line=>line.trim()==="")?[]:this.hasToolCalls||lines.length===0||',
+  'if(lines.every(line=>line.trim()===""))return [];',
+  "if(this.hasToolCalls||lines.length===0)return lines;",
 ].join("");
 const MODULAR_THINKING_STATUS = `            this.showStatus(\`Thinking level: \${newLevel}\`);\n`;
 const MODULAR_DEFAULT_THINKING_STATUS = `            this.showStatus(persist ? \`Default thinking level: \${level}\` : \`Thinking level: \${level}\`);\n`;
