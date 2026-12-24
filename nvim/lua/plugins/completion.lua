@@ -22,7 +22,6 @@ return {
   },
   opts_extend = { "sources.default" },
   keys = {
-    -- Adapted from: https://github.com/MariaSolOs/dotfiles/blob/3f5badf4ba9a810bd5f2b5d94acff144a05e7d5e/.config/nvim/lua/keymaps.lua#L32C1-L39C81
     {
       "<esc>",
       function()

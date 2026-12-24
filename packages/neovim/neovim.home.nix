@@ -14,7 +14,6 @@ in
     home.packages = [ pkgs.neovim ];
 
     xdg = {
-      # Links the checkout instead of the store so lazy.nvim can write lazy-lock.json.
       configFile.nvim.source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/nixos-system/nvim";
 
       dataFile = {

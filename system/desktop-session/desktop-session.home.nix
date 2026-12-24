@@ -15,7 +15,7 @@ let
 in
 {
   imports = [
-    ./theme-mode/theme-mode.nix
+    ./theme-mode/desktop-theme.nix
     ./wallpapers/wallpapers.nix
   ];
 

@@ -30,16 +30,7 @@ let
     assert home.wayland.windowManager.hyprland.enable == hyprlandEnabled;
     assert builtins.hasAttr "hypr/hyprland.conf" configFiles == hyprlandEnabled;
     assert builtins.hasAttr "niri/config.kdl" configFiles == !hyprlandEnabled;
-    assert
-      sessions == (
-        if hyprlandEnabled then
-          [
-            "hyprland"
-            "hyprland-uwsm"
-          ]
-        else
-          [ "niri" ]
-      );
+    assert sessions == [ compositor ];
     assert !(builtins.elem otherCompositor packageNames);
     assert builtins.elem "desktop-theme" packageNames;
     assert builtins.hasAttr "${compositor}-mimeapps.list" configFiles;

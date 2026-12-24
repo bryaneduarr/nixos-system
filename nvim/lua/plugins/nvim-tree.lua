@@ -23,7 +23,6 @@ local function has_pending_changes(status)
   return false
 end
 
--- The builtin Git decorator lists every child status on a folder; folders only show one pending mark instead.
 local function create_git_folder_decorator()
   ---@class (exact) GitFolderDecorator: nvim_tree.api.Decorator
   ---@field private pending_icon nvim_tree.api.highlighted_string
@@ -125,12 +124,10 @@ return {
     },
   },
   config = function(_, opts)
-    -- The decorator class needs nvim-tree loaded, so it cannot be built in the spec table.
     opts.renderer.decorators =
       { "Git", create_git_folder_decorator(), "Open", "Hidden", "Modified", "Bookmark", "Diagnostics", "Copied", "Cut" }
     require("nvim-tree").setup(opts)
 
-    -- gruvbox-material gives the sidebar its own background; clear it to match Normal.
     for _, group in ipairs({ "NvimTreeNormal", "NvimTreeEndOfBuffer" }) do
       vim.cmd.highlight(group .. " guibg=NONE ctermbg=NONE")
     end

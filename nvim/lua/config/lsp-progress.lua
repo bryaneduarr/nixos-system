@@ -1,7 +1,17 @@
--- Inspired by: https://github.com/MariaSolOs/dotfiles/blob/30838ba4e6ba60334b8c2185d40eca8be02e8ff3/.config/nvim/lua/statusline.lua#L128-L154
 local M = {}
 
-local spinner_frames = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
+local spinner_frames = {
+  "\u{280b}",
+  "\u{2819}",
+  "\u{2839}",
+  "\u{2838}",
+  "\u{283c}",
+  "\u{2834}",
+  "\u{2826}",
+  "\u{2827}",
+  "\u{2807}",
+  "\u{280f}",
+}
 local spinner_index = 1
 local spinner_timer = nil
 local progress = {}
@@ -68,7 +78,7 @@ function M.render()
   if not progress.title or vim.startswith(vim.api.nvim_get_mode().mode, "i") then
     return ""
   end
-  return string.format("%s 󰒋 %s %s", spinner_frames[spinner_index], progress.client, progress.title)
+  return string.format("%s \u{f048b} %s %s", spinner_frames[spinner_index], progress.client, progress.title)
 end
 
 return M

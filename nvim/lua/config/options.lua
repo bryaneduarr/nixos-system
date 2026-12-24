@@ -16,7 +16,7 @@ vim.opt.termguicolors = true
 vim.opt.completeopt = { "menuone", "popup", "noinsert" }
 vim.opt.winborder = "single"
 vim.opt.showtabline = 0
-vim.opt.fillchars:append({ diff = "╱" })
+vim.opt.fillchars = { diff = "\u{2571}" }
 
 vim.opt.foldcolumn = "1"
 vim.opt.foldlevel = 99
@@ -26,7 +26,6 @@ vim.opt.foldtext = ""
 vim.opt.spell = true
 vim.opt.spelllang = { "en_us" }
 
--- The Spanish dictionary is installed by packages/neovim.
 if vim.fn.filereadable(vim.fn.stdpath("data") .. "/site/spell/es.utf-8.spl") == 1 then
   vim.opt.spelllang = { "en_us", "es" }
   vim.opt.spellfile = {

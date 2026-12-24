@@ -14,7 +14,6 @@ if not vim.uv.fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
--- Leaders must be set before lazy.nvim registers plugin mappings.
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
