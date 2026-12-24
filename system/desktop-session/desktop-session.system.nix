@@ -6,13 +6,9 @@
 }:
 let
   cfg = config.custom.desktop-session;
+  appearance = import ./appearance-constants.nix;
 in
 {
-  imports = [
-    ./fonts.nix
-    ./keyboard-remap.nix
-  ];
-
   options.custom.desktop-session = {
     enable = lib.mkEnableOption "the graphical Wayland desktop session";
 
@@ -35,6 +31,21 @@ in
       }
     ];
 
+    fonts = {
+      fontDir.enable = true;
+
+      fontconfig.defaultFonts = {
+        sansSerif = [ appearance.fonts.default ];
+        serif = [ appearance.fonts.default ];
+        monospace = [ appearance.fonts.monospace ];
+      };
+
+      packages = with pkgs; [
+        figtree
+        nerd-fonts.jetbrains-mono
+      ];
+    };
+
     hardware.bluetooth.enable = true;
 
     networking.networkmanager.enable = true;
@@ -46,6 +57,14 @@ in
         settings = {
           animation = "matrix";
           hide_borders = true;
+        };
+      };
+
+      keyd = {
+        enable = true;
+        keyboards.default = {
+          ids = [ "*" ];
+          settings.main.rightalt = "macro(C-b)";
         };
       };
 
