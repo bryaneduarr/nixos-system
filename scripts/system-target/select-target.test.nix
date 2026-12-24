@@ -7,7 +7,7 @@ let
     command = [
       "bash"
       "-c"
-      ''source "$1"; select_system_target || exit; printf "%s %s" "$rebuild_target" "$rebuild_system_architecture"''
+      ''source "$1"; select_system_target || exit; printf "%s %s\n" "$rebuild_target" "$rebuild_system_architecture"''
       "select"
       "scripts/system-target/select-target.sh"
     ];
@@ -15,12 +15,11 @@ let
       if expectedOutput == null then
         {
           status = 1;
-          stdout = "";
         }
       else
         {
           status = 0;
-          stdout = expectedOutput;
+          screen = [ expectedOutput ];
         };
   };
 in

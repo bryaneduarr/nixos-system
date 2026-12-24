@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../..);
+  flake = builtins.getFlake ("path:" + toString ../..);
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (pkgs) lib;
 
@@ -32,7 +32,7 @@ let
         chmod +x bin/curl
         export PATH="$PWD/bin:$PATH" x86_64Manifest aarch64Manifest
 
-        if repo_root="$PWD/repo" bash -euo pipefail -c 'source ${./update-antigravity-cli.sh}; _update_antigravity_cli' 2>/dev/null; then
+        if repo_root="$PWD/repo" bash -euo pipefail -c 'antigravity_release_file=packages/antigravity-cli/release.json; source ${./update-antigravity-cli.sh}; update_antigravity_cli "$repo_root"' 2>/dev/null; then
           status=0
         else
           status=$?
