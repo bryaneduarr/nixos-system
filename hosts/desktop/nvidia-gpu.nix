@@ -3,7 +3,6 @@
   hardware = {
     graphics = {
       enable = true;
-      # Steam and Proton need 32-bit graphics libraries.
       enable32Bit = true;
     };
 
@@ -20,6 +19,10 @@
       package = config.boot.kernelPackages.nvidiaPackages.stable;
     };
   };
+
+  boot.extraModprobeConfig = ''
+    softdep snd_usb_audio pre: nvidia nvidia_modeset nvidia_drm nvidia_uvm
+  '';
 
   services.xserver.videoDrivers = [ "nvidia" ];
 }
