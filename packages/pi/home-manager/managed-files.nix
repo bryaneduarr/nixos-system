@@ -53,7 +53,6 @@ lib.mkIf cfg.enable {
     );
     ".config/mcp/mcp.json" = mkJsonFile (agentConfiguration + "/settings/mcp-host-configuration.nix");
     ".pi/agent/extensions/codex-fast-mode" = {
-      # Pi resolves extension imports from real file paths, so the sources must be copied beside node_modules, not symlinked.
       source = pkgs.runCommand "pi-codex-fast-mode" { } ''
         cp -r ${withoutTests (agentConfiguration + "/extensions/codex-fast-mode")} "$out"
         chmod u+w "$out"

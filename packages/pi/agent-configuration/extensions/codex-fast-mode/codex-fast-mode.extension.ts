@@ -1,16 +1,18 @@
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { registerFastCommand } from "./commands/fast/fast.command.ts";
-import { CODEX_RESPONSES_API } from "./constants/codex/codex.constant.ts";
-import { FAST_MODE_ENTRY_TYPE } from "./constants/fast-mode/fast-mode.constant.ts";
-import { loadFastModels } from "./services/codex-models/load-fast-models.service.ts";
-import { supportsFastMode } from "./services/codex-models/supports-fast-mode.service.ts";
-import { installFastModeEvents } from "./services/fast-mode/events/install-fast-mode-events.service.ts";
-import { readFastModePreference } from "./services/fast-mode/preference/read-fast-mode-preference.service.ts";
-import { saveFastModePreference } from "./services/fast-mode/preference/save-fast-mode-preference.service.ts";
-import { resolveFastModeEnabled } from "./services/fast-mode/resolve-fast-mode-enabled.service.ts";
-import { streamWithFastMode } from "./services/fast-mode/stream-with-fast-mode.service.ts";
-import { updateFastModeStatus } from "./services/fast-mode/update-fast-mode-status.service.ts";
-import type { FastModeControls } from "./types/fast-mode/fast-mode-controls.interface.ts";
+import { CODEX_RESPONSES_API, loadFastModels, supportsFastMode } from "./codex-models.ts";
+import {
+  type FastModeControls,
+  installFastModeEvents,
+  registerFastCommand,
+  updateFastModeStatus,
+} from "./fast-mode-controls.ts";
+import {
+  FAST_MODE_ENTRY_TYPE,
+  readFastModePreference,
+  resolveFastModeEnabled,
+  saveFastModePreference,
+} from "./fast-mode-preference.ts";
+import { streamWithFastMode } from "./fast-mode-stream.ts";
 
 export default function codexFastMode(pi: ExtensionAPI): void {
   let enabled = false;

@@ -4,7 +4,7 @@
     "agent-configuration/harness/harness.extension.ts",
     "agent-configuration/extensions/*.ts",
     "agent-configuration/extensions/*/*.extension.ts",
-    "pi-tools/**/*.ts",
+    "pi-tools/patches/*/*.patch.ts",
     "**/*.test.ts"
   ],
   "project": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts"],
