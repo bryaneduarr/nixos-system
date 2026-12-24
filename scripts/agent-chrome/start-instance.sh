@@ -10,6 +10,38 @@ readonly -a CHROME_BASE_FLAGS=(
   --ozone-platform-hint=auto
 )
 
+readonly -a CLONE_EXCLUDES=(
+  'Singleton*' 'Cache/' 'Code Cache/' 'GPUCache/' 'GrShaderCache/' 'ShaderCache/'
+  'DawnGraphiteCache/' 'DawnWebGPUCache/' 'Crashpad/' 'BrowserMetrics*'
+  'Service Worker/CacheStorage/'
+)
+
+ensure_display_environment() {
+  local wayland_socket
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+  if [[ -z "${WAYLAND_DISPLAY:-}" ]]; then
+    wayland_socket="$(find "$XDG_RUNTIME_DIR" -maxdepth 1 -name 'wayland-[0-9]*' ! -name '*.lock' ! -name '*.sock' -printf '%f\n' | sort | sed -n 1p)"
+    if [[ -n "$wayland_socket" ]]; then
+      export WAYLAND_DISPLAY="$wayland_socket"
+    fi
+  fi
+  export DISPLAY="${DISPLAY:-:0}"
+  if [[ -z "${DBUS_SESSION_BUS_ADDRESS:-}" && -S "$XDG_RUNTIME_DIR/bus" ]]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+  fi
+}
+
+clone_profile() {
+  local source_directory="$1" target_directory="$2" pattern
+  local -a rsync_arguments=(-a)
+  [[ -d "$source_directory" ]] || fail "clone source profile not found: $source_directory"
+  for pattern in "${CLONE_EXCLUDES[@]}"; do
+    rsync_arguments+=("--exclude=$pattern")
+  done
+  mkdir -p "$target_directory"
+  rsync "${rsync_arguments[@]}" "$source_directory/" "$target_directory/"
+}
+
 launch_chrome() {
   local name="$1" port="$2" profile="$3" show_window="$4" url="$5"
   local -a chrome_arguments=(

@@ -21,7 +21,7 @@ remove_ephemeral_state() {
 stop_one_instance() {
   local name="$1" purge="$2" port process_id
   [[ -s "$(instance_port_file "$name")" ]] || return 0
-  port="$(cat "$(instance_port_file "$name")")"
+  port="$(recorded_port "$name")"
   process_id="$(listening_process_id "$port")"
   if [[ -n "$process_id" ]]; then
     terminate_process "$process_id"
@@ -68,7 +68,7 @@ stop_when_process_exits() {
 remove_dead_ephemeral_instances() {
   local name
   while read -r name; do
-    if is_ephemeral_instance "$name" && ! is_responding "$(cat "$(instance_port_file "$name")")"; then
+    if is_ephemeral_instance "$name" && ! is_responding "$(recorded_port "$name")"; then
       remove_ephemeral_state "$name"
       notify "removed dead ephemeral '$name'"
     fi

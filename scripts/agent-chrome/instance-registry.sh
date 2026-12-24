@@ -29,6 +29,10 @@ instance_port_file() {
   echo "$STATE_DIR/$1.port"
 }
 
+recorded_port() {
+  cat "$(instance_port_file "$1")"
+}
+
 instance_marker_file() {
   echo "$STATE_DIR/$1.ephemeral"
 }
@@ -55,10 +59,6 @@ list_instance_names() {
   done
 }
 
-port_in_use() {
-  [[ -n "$(ss -H -ltn "sport = :$1")" ]]
-}
-
 is_responding() {
   curl -fsS --max-time 2 "http://127.0.0.1:$1/json/version" >/dev/null 2>&1
 }
@@ -68,12 +68,10 @@ listening_process_id() {
 }
 
 reserved_ports() {
-  local port_file
-  for port_file in "$STATE_DIR"/*.port; do
-    if [[ -e "$port_file" ]]; then
-      cat "$port_file"
-    fi
-  done
+  local name
+  while read -r name; do
+    recorded_port "$name"
+  done < <(list_instance_names)
 }
 
 claim_free_port() {
@@ -91,10 +89,9 @@ claim_free_port() {
 }
 
 instance_port() {
-  local name="$1" port_file
-  port_file="$(instance_port_file "$name")"
-  if [[ -s "$port_file" ]]; then
-    cat "$port_file"
+  local name="$1"
+  if [[ -s "$(instance_port_file "$name")" ]]; then
+    recorded_port "$name"
     return
   fi
   (
@@ -107,7 +104,7 @@ running_instance_port() {
   local name port
   name="$(resolve_instance_name "${1:-}")"
   [[ -s "$(instance_port_file "$name")" ]] || fail "instance '$name' does not exist (agent-chrome start $name)"
-  port="$(cat "$(instance_port_file "$name")")"
+  port="$(recorded_port "$name")"
   is_responding "$port" || fail "instance '$name' is not running (agent-chrome start $name)"
   echo "$port"
 }
