@@ -1,10 +1,10 @@
 # shellcheck disable=SC2034,SC2154
 record_failure() {
-  printf '%s\t%s\n' "$1" "$2" >>"$run_directory/failures"
+  printf '%s\t%s\n' "$1" "$2" >>"$failures_file"
 }
 
 has_failures() {
-  [[ -s "$run_directory/failures" ]]
+  [[ -s "$failures_file" ]]
 }
 
 record_unanswered_packages() {
@@ -16,9 +16,9 @@ record_unanswered_packages() {
 }
 
 record_updated_packages() {
-  touch "$run_directory/failures"
+  touch "$failures_file"
   newer_packages "$1" | awk -F '\t' 'FILENAME != "-" { failed[$1]; next } !($2 in failed)' \
-    "$run_directory/failures" - >>"$run_directory/updated"
+    "$failures_file" - >>"$run_directory/updated"
 }
 
 try_update() {

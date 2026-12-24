@@ -57,7 +57,7 @@ use_running_system() {
 
 copy_checkout_to() {
   mkdir -p "$1"
-  tar -C "$repo_root" --exclude=./.git --exclude=node_modules -cf - . | tar -C "$1" -xf -
+  { tar -C "$repo_root" --exclude=./.git --exclude=node_modules -cf - . || (($? == 1)); } | tar -C "$1" -xf -
 }
 
 read_configuration() {

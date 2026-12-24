@@ -36,7 +36,7 @@ list_changed_files() {
 send_keys() {
   local after="$1" keys="$2" _
   for _ in {1..200}; do
-    if grep -qF -- "$after" "$screen"; then
+    if grep -qF -- "$after" "$screen" "$command_log"; then
       break
     fi
     sleep 0.05

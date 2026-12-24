@@ -2,8 +2,8 @@
 readonly offline_detail="no internet connection"
 
 finish_progress() {
-  local updated="$1" nothing_updated="$2" failures_before="$3" failed
-  failed="$(tail -n "+$((failures_before + 1))" "$run_directory/failures" | cut -f 1 | paste -sd ,)"
+  local updated="$1" nothing_updated="$2" failed
+  failed="$(cut -f 1 "$failures_file" | paste -sd ,)"
   if [[ -z "$failed" ]]; then
     report_progress "${updated:-$nothing_updated}"
     return 0
@@ -29,14 +29,14 @@ apply_checkout_updates() {
   fi
   mapfile -t groups < <(newer_groups "${checkout_groups[@]}")
   if ((${#groups[@]} > 0)); then
-    report_progress "$(newer_packages "${checkout_groups[@]}" | wc -l) updates"
+    report_progress "$(newer_packages "${checkout_groups[@]}" | wc -l) to update"
     copy_checkout "${groups[@]}"
     run_jobs save_group "${groups[@]}"
   fi
   if [[ -n "$(newer_packages "${tool_groups[@]}")" ]]; then
     nothing_updated="nothing new for the system"
   fi
-  finish_progress "$(describe_updates "${checkout_groups[@]}")" "$nothing_updated" 0
+  finish_progress "$(describe_updates "${checkout_groups[@]}")" "$nothing_updated"
 }
 
 update_checkout() {
@@ -45,6 +45,7 @@ update_checkout() {
     finish_run "Nothing was changed. Try again when you are online."
     exit "$step_status"
   fi
+  touch "$run_directory/packages"
   report_crashed_step Update
 }
 
@@ -63,7 +64,7 @@ announce_updates() {
     if [[ -n "$failed_cause" ]]; then
       printf '%s\n' "$failed_cause"
     fi
-    sed 's/\t/: /' "$run_directory/failures"
+    cat "$run_directory"/{,tool-}failures | sed 's/\t/: /'
   )
   if ((${#causes[@]} == 0)); then
     announce_result

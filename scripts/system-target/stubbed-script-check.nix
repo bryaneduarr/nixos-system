@@ -80,6 +80,7 @@ let
         patchShebangs "$stubs"
         scripts_source=${../.}
         t3code_installer=${../../packages/t3code/install.sh}
+        bun_sources=${../../packages/bun}
         source ${./run-stubbed-case.sh}
 
         ${lib.concatStrings (lib.mapAttrsToList runCase cases)}

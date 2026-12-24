@@ -49,6 +49,7 @@ write_installed_tools() {
   ln -s "$home/.t3/runtime/versions/$t3_version/t3" "$home/.local/bin/t3"
   chmod +x "$home/.local/share/t3code/T3-Code.AppImage" "$home/.local/bin/t3"
   mkdir -p "$repo/packages/t3code"
+  cp -r --no-preserve=mode "$bun_sources" "$repo/packages/bun"
   cp "$t3code_installer" "$repo/packages/t3code/install.sh"
 }
 

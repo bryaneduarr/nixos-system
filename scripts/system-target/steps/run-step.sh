@@ -98,6 +98,10 @@ run_step() {
   fi
 }
 
+stop_background_work() {
+  :
+}
+
 end_step_group() {
   local forced_end
   if [[ -z "$step_group" ]]; then
@@ -109,6 +113,7 @@ end_step_group() {
     forced_end=$!
     wait "$step_pid" 2>/dev/null || true
     kill -KILL "$forced_end" 2>/dev/null || true
+    wait "$forced_end" 2>/dev/null || true
   fi
   kill -KILL -- "-$step_group" 2>/dev/null || true
   step_group=""
@@ -125,6 +130,7 @@ request_stop() {
   if [[ "$row_is_open" == true ]]; then
     printf '\n'
   fi
+  stop_background_work
   printf '\nStopped by you.\n'
   exit "$1"
 }
@@ -132,6 +138,7 @@ request_stop() {
 end_run() {
   trap '' INT HUP TERM
   end_step_group
+  stop_background_work
   if [[ "$is_terminal" == true ]]; then
     printf '\e[?25h'
   fi

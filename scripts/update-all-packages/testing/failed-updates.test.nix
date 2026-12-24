@@ -3,6 +3,7 @@ let
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (import ./update-test.nix { inherit pkgs; })
     browserFile
+    bunFiles
     everythingNewer
     fullLog
     heading
@@ -15,6 +16,7 @@ let
     t3AppFiles
     toolFiles
     unchanged
+    unusedVariantFile
     ;
 in
 runCases {
@@ -25,7 +27,7 @@ runCases {
     expected = {
       status = 1;
       running = "new";
-      changedFiles = sort (otherPinFiles ++ t3AppFiles);
+      changedFiles = sort (otherPinFiles ++ t3AppFiles ++ [ unusedVariantFile ]);
     };
   };
   broken-pi-update = {
@@ -39,7 +41,7 @@ runCases {
     expected = {
       status = 1;
       running = "old";
-      changedFiles = [ skillsFile ];
+      changedFiles = [ skillsFile ] ++ bunFiles;
       screen = [
         "Updating pi skills"
         "x Update    failed: pi"
@@ -57,7 +59,7 @@ runCases {
     };
     expected = {
       status = 1;
-      changedFiles = [ browserFile ];
+      changedFiles = [ browserFile ] ++ bunFiles;
       screen = [
         "Updating bun"
         "x Tools     browser 2.0.0; failed: skills"
@@ -112,6 +114,38 @@ runCases {
       status = 130;
       running = "old";
       cursorIsHidden = false;
+    };
+  };
+  stopped-while-replacing-files = {
+    names = [ "skills" ];
+    env = everythingNewer // {
+      TEST_REPLACE_SECONDS = "1";
+    };
+    keys = [
+      {
+        after = ''"add","--global"'';
+        send = "\\003";
+      }
+    ];
+    expected = {
+      status = 130;
+      changedFiles = [ skillsFile ] ++ bunFiles;
+    };
+  };
+  stopped-during-build = {
+    env = everythingNewer // {
+      TEST_STEP_SECONDS = "0.6";
+    };
+    keys = [
+      {
+        after = "1 of 3";
+        send = "\\003";
+      }
+    ];
+    expected = {
+      status = 130;
+      running = "old";
+      changedFiles = sort (piFiles ++ otherPinFiles ++ toolFiles);
     };
   };
   first-run-with-old-helpers = {

@@ -101,21 +101,34 @@ local function update_plugins(packages, report_failure)
 	end
 end
 
-local function update_packages()
+local function run_for_newer_packages(run_action)
 	local newer = read_newer_packages()
 	local failures = {}
 	local function report_failure(name, problem)
 		table.insert(failures, name .. "\t" .. vim.trim(problem):gsub("%s+", " "))
 	end
-	update_mason_packages(newer.mason, report_failure)
-	if next(newer.neovim) then
-		update_plugins(newer.neovim, report_failure)
-	end
+	run_action(newer, report_failure)
 	vim.fn.writefile(failures, output)
 end
 
-if vim.env.NFU_ACTION == "update" then
-	update_packages()
+local function download_packages(newer, report_failure)
+	if next(newer.neovim) then
+		require("lazy").check({ plugins = vim.tbl_keys(newer.neovim), show = false, wait = true })
+	end
+	update_mason_packages(newer.mason, report_failure)
+end
+
+local function install_plugins(newer, report_failure)
+	if next(newer.neovim) then
+		update_plugins(newer.neovim, report_failure)
+	end
+end
+
+local action = vim.env.NFU_ACTION
+if action == "download" then
+	run_for_newer_packages(download_packages)
+elseif action == "update" then
+	run_for_newer_packages(install_plugins)
 else
 	list_packages()
 end

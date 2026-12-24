@@ -47,6 +47,11 @@ let
     "scripts/rule-audit/rule-audit-checks.nix"
     "services/web-research/web-research.system.nix"
   ];
+  bunFiles = [
+    ".bun/install/global/package.json"
+    unusedVariantFile
+  ];
+  unusedVariantFile = ".bun/install/global/unused-variant/package.json";
   browserFile = ".bun/install/global/node_modules/browser/package.json";
   skillsFile = ".bun/install/global/node_modules/skills/package.json";
   t3AppFiles = [
@@ -58,6 +63,7 @@ let
     browserFile
     skillsFile
   ]
+  ++ bunFiles
   ++ t3AppFiles
   ++ t3CommandFiles;
   sort = builtins.sort builtins.lessThan;
@@ -84,6 +90,7 @@ in
     allPins
     answered
     browserFile
+    bunFiles
     built
     checked
     everythingNewer
@@ -103,5 +110,6 @@ in
     t3Line
     toolFiles
     unchanged
+    unusedVariantFile
     ;
 }

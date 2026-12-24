@@ -124,18 +124,24 @@ add_global_package() {
 run_bun() {
   local package
   case "$*" in
-    "add --global "*)
+    "add --cwd "* | "add --global "*)
       pause
-      for package in "${@:3}"; do
+      for package in "$@"; do
         if is_broken "${package%@*}"; then
           echo "error: $package failed to resolve" >&2
           return 1
         fi
       done
+      if [[ "$2" == --cwd ]]; then
+        cp "$HOME/nixos-system/scripts/update-all-packages/testing/bun-lock.json" "$3/bun.lock"
+        return 0
+      fi
+      sleep "${TEST_REPLACE_SECONDS:-0}"
       for package in "${@:3}"; do
         add_global_package "$package"
       done
       ;;
+    "-p "*) cat "$3" ;;
     "install --cwd "*) echo updated >>"$3/bun.lock" ;;
     install*) echo updated >>bun.lock ;;
   esac

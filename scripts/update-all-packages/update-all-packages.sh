@@ -5,6 +5,7 @@ set -euo pipefail
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_directory/../.." && pwd)"
 flake_ref="path:$repo_root"
+unused_variants_filter="$repo_root/packages/bun/unused-variants.jq"
 
 source "$script_directory/../system-target/select-target.sh"
 source "$script_directory/../system-target/steps/run-display.sh"
@@ -21,11 +22,14 @@ source "$script_directory/apply-updates/checkout-copies.sh"
 source "$script_directory/apply-updates/update-antigravity.sh"
 source "$script_directory/apply-updates/update-pins.sh"
 source "$script_directory/apply-updates/update-tools.sh"
+source "$script_directory/apply-updates/background-tools.sh"
 source "$script_directory/apply-updates/update-checkout.sh"
+source "$repo_root/packages/bun/install-global-packages.sh"
 
 update_everything() {
   ask_for_sudo
   print_heading Updating "$rebuild_target"
+  start_tool_updates
   update_checkout
   rebuild_system || use_running_system
   update_tools
@@ -41,7 +45,10 @@ update_selected() {
     ask_for_sudo
   fi
   print_heading Updating "$*"
-  if [[ -n "$pins" || -z "$(newer_groups "${tool_groups[@]}")" ]]; then
+  if [[ -n "$(newer_groups "${tool_groups[@]}")" ]]; then
+    start_tool_updates
+  fi
+  if [[ -n "$pins" || -z "$tools_group" ]]; then
     update_checkout
   fi
   if [[ -n "$(describe_updates "${checkout_groups[@]}")" ]]; then
@@ -65,7 +72,8 @@ if [[ "${1:-}" == --list ]]; then
 fi
 prepare_rebuild "$@"
 start_run
-touch "$run_directory/failures" "$run_directory/updated"
+failures_file="$run_directory/failures"
+touch "$run_directory"/{failures,tool-failures,updated}
 if ((${#names[@]} == 0)); then
   is_full_run=true
   update_everything

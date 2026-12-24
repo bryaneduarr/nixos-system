@@ -5,6 +5,7 @@ let
     activated
     built
     checked
+    bunFiles
     everythingNewer
     newer
     piFiles
@@ -23,7 +24,7 @@ runCases {
     expected = {
       status = 0;
       running = "old";
-      changedFiles = [ skillsFile ];
+      changedFiles = [ skillsFile ] ++ bunFiles;
       screen = [
         "Updating skills"
         "+ Tools     skills 2.0.0"
