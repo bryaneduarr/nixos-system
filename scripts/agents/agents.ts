@@ -1,6 +1,6 @@
 import { setTimeout as delay } from "node:timers/promises";
-import { readUsageSnapshot } from "./services/runtime/read-usage-snapshot.service.ts";
-import { runAgents } from "./services/runtime/run-agents.service.ts";
+import { runAgents } from "./command/run-agents.ts";
+import { readUsageSnapshot } from "./providers/usage-snapshot.ts";
 
 const exitCode = await runAgents({
   argv: process.argv.slice(2),
