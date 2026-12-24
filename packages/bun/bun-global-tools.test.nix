@@ -16,9 +16,14 @@ let
         }
         ''
           export HOME="$PWD/home" commands="$PWD/commands"
-          installed="$HOME/.bun/install/global/node_modules/@scope/present"
-          mkdir -p "$installed" bin
-          touch "$installed/package.json" "$commands"
+          global="$HOME/.bun/install/global"
+          for package in @scope/present trusted-present untrusted-present; do
+            mkdir -p "$global/node_modules/$package"
+            touch "$global/node_modules/$package/package.json"
+          done
+          echo '{ "trustedDependencies": ["trusted-present"] }' > "$global/package.json"
+          mkdir bin
+          touch "$commands"
           cat > bin/bun <<'STUB'
           #!${lib.getExe pkgs.bash}
           echo "$*" >> "$commands"
@@ -30,7 +35,7 @@ let
           status=0
           bash -euo pipefail -c '
             GLOBAL_PACKAGES=(@scope/present@latest first second@latest)
-            TRUSTED_GLOBAL_PACKAGES=(trusted@latest)
+            TRUSTED_GLOBAL_PACKAGES=(trusted@latest trusted-present untrusted-present)
             source ${./bun-global-tools.sh} ${action}
           ' > output || status=$?
           jq -n --argjson status "$status" --rawfile output output --rawfile commands "$commands" \
@@ -42,12 +47,7 @@ let
     "install -g first"
     "install -g second@latest"
     "install -g --trust trusted@latest"
-  ];
-  updateCommand = "update --global --latest --no-cache";
-  cleanupCommand = "pm --global cache rm";
-  updateCommands = installCommands ++ [
-    updateCommand
-    cleanupCommand
+    "install -g --trust untrusted-present"
   ];
   result = status: commands: {
     inherit status commands;
@@ -62,11 +62,9 @@ assert
       "first"
       "second@latest"
       "trusted@latest"
+      "untrusted-present"
     ];
   };
 assert run "" "install" == result 0 installCommands;
 assert run "install -g first" "install" == result 1 installCommands;
-assert run "" "update" == result 0 updateCommands;
-assert run updateCommand "update" == result 1 updateCommands;
-assert run cleanupCommand "update" == result 1 updateCommands;
 true

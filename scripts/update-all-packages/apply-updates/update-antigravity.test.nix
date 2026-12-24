@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = builtins.getFlake ("path:" + toString ../../..);
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (pkgs) lib;
 
@@ -19,8 +19,8 @@ let
         inherit aarch64Manifest;
       }
       ''
-        mkdir -p bin repo/packages/antigravity-cli
-        printf 'previous\n' > repo/packages/antigravity-cli/release.json
+        mkdir -p bin copies/antigravity
+        printf 'previous\n' > copies/antigravity/release.json
         cat > bin/curl <<'STUB'
         #!${lib.getExe pkgs.bash}
         case "$2" in
@@ -32,12 +32,13 @@ let
         chmod +x bin/curl
         export PATH="$PWD/bin:$PATH" x86_64Manifest aarch64Manifest
 
-        if repo_root="$PWD/repo" bash -euo pipefail -c 'antigravity_release_file=packages/antigravity-cli/release.json; source ${./update-antigravity-cli.sh}; update_antigravity_cli "$repo_root"' 2>/dev/null; then
+        if run_directory="$PWD" antigravity_file=release.json antigravity_manifests=https://example.com \
+          bash -euo pipefail -c 'source ${./update-antigravity.sh}; update_antigravity' 2>/dev/null; then
           status=0
         else
           status=$?
         fi
-        jq -n --argjson status "$status" --rawfile release repo/packages/antigravity-cli/release.json \
+        jq -n --argjson status "$status" --rawfile release copies/antigravity/release.json \
           '{ $status, $release }' > "$out"
       '';
 

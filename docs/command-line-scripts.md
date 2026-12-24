@@ -6,7 +6,7 @@
 | `agent-chrome` | Starts real Chrome windows for agents, each with its own profile and port | [scripts/agent-chrome](../scripts/agent-chrome) |
 | `worktree-dev` | Runs the development servers of a Git worktree on free ports | [scripts/worktree-dev](../scripts/worktree-dev) |
 | `onedrive` | Starts, stops and checks the OneDrive mount | [packages/onedrive](../packages/onedrive) |
-| `t3code-install`, `t3code-update` | Install T3 Code, or update its desktop app | [packages/t3code](../packages/t3code) |
+| `t3code-install`, `t3code-update` | Install T3 Code, or update it | [packages/t3code](../packages/t3code) |
 
 [nrs and nfu](nrs-and-nfu.md) have their own page, which also covers how `nfu` updates the Antigravity release. `check-code` is under [Checks](checks.md).
 
@@ -47,5 +47,5 @@ While it runs, `apps/server/.env` links to a temporary copy with the chosen port
 
 ## T3 Code
 
-- `t3code-install` runs at each activation and downloads only what is missing. `t3code-update` replaces the desktop app and leaves the command-line program alone.
+- `t3code-install` runs at each activation and downloads only what is missing. `t3code-update` runs `nfu t3code`, which updates the desktop app and the command-line program.
 - The desktop entry must not handle `t3code://` links. [Known limits](known-limits.md) says why.

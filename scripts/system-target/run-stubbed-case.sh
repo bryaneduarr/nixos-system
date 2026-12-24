@@ -10,8 +10,7 @@ write_fixtures() {
   screen="$PWD/screen"
   rm -rf "${home:?}" "$command_log" "$screen"
   tool_directory="$home/new-system/etc/profiles/per-user/$(id -un)/bin"
-  mkdir -p "$repo/packages/pi/pi-tools" "$repo/packages/antigravity-cli" "$home/old-system" \
-    "$home/new-system/sw/bin" "$tool_directory"
+  mkdir -p "$repo" "$home/old-system" "$home/new-system/sw/bin" "$tool_directory"
   touch "$command_log" "$screen"
   ln -s "$home/$running-system" "$home/running-system"
   ln -s "$home/$default-system" "$home/default-system"
@@ -21,22 +20,17 @@ write_fixtures() {
   cp -r "$scripts_source" "$repo/scripts"
   chmod -R u+w "$repo"
   printf '{ }\n' >"$repo/flake.nix"
-  printf '  npmDepsHash = "previous";\n' >"$repo/packages/pi/pi-tools/pi-tools.nix"
-  printf 'lock\n' >"$repo/packages/pi/bun.lock"
-  jq -n '{ dependencies: { first: "1.0.0", second: "1.0.0" } }' |
-    tee "$repo/packages/pi/package.json" >"$repo/packages/pi/package-lock.json"
-  jq -n '
-    { locked: { rev: "old-revision" } } as $input
-    | { nodes: { root: { inputs: { nixpkgs: "nixpkgs" } }, nixpkgs: $input } }
-  ' >"$repo/flake.lock"
-  jq -n --arg digest "$(printf '%0128d' 0)" '
-    { url: "https://example.com/cli.tar.gz", sha512: $digest } as $source
-    | { version: "1.0.0", sources: { "x86_64-linux": $source, "aarch64-linux": $source } }
-  ' >"$repo/packages/antigravity-cli/release.json"
+  source "$repo/scripts/update-all-packages/testing/update-fixtures.sh"
+  write_pin_files
+  write_installed_tools
 }
 
-fingerprint_checkout() {
-  find "$repo" -type f -exec sha256sum {} + | sort | sha256sum
+fingerprint_files() {
+  (cd "$home" && find . -path ./.cache -prune -o -type f -exec sha256sum {} +) | sort
+}
+
+list_changed_files() {
+  comm -3 "$1" "$2" | awk '{ print $2 }' | sed 's|^\./||; s|^nixos-system/||' | sort -u | jq -Rn '[inputs]'
 }
 
 send_keys() {
@@ -66,10 +60,11 @@ password_is_exposed() {
 }
 
 run_case() {
-  local name="$1" output="$2" running="$3" default="$4" command="$5" status=0 before checkout=same exposed=false
+  local name="$1" output="$2" running="$3" default="$4" command="$5" status=0 before changed_files exposed=false
   shift 5
   write_fixtures "$running" "$default"
-  before="$(fingerprint_checkout)"
+  before="$PWD/files-before"
+  fingerprint_files >"$before"
   local -a environment=(
     PATH="$stubs:$PATH" HOME="$home" COMMAND_LOG="$command_log" TERM=xterm SHELL="$BASH"
     TEST_HOST=Linux TEST_HOSTNAME=nixos TEST_ARCH=x86_64 TEST_RELEASE=6.12.0 "$@"
@@ -82,17 +77,15 @@ run_case() {
     (cd "$repo" && env -i "${environment[@]}" setsid -w bash -c "$command") \
       </dev/null >"$screen" 2>&1 || status=$?
   fi
-  if [[ "$(fingerprint_checkout)" != "$before" ]]; then
-    checkout=changed
-  fi
+  changed_files="$(fingerprint_files | list_changed_files "$before" -)"
   if password_is_exposed; then
     exposed=true
   fi
 
-  jq -n --arg name "$name" --argjson status "$status" --arg checkout "$checkout" --argjson exposed "$exposed" \
+  jq -n --arg name "$name" --argjson status "$status" --argjson changedFiles "$changed_files" --argjson exposed "$exposed" \
     --arg running "$(basename "$(readlink "$home/running-system")" -system)" \
     --arg cursor "$(grep -oE $'\e\\[\\?25[hl]' "$screen" | tail -n 1 | tail -c 2)" \
     --slurpfile commands "$command_log" --argjson screen "$(readable_screen)" \
-    '{($name): {$status, $screen, $checkout, $exposed, $running, cursorIsHidden: ($cursor == "l"), $commands}}' |
-    sed "s|$repo|@repo@|g; s|$home|@home@|g" >"results/$name.json"
+    '{($name): {$status, $screen, $changedFiles, $exposed, $running, cursorIsHidden: ($cursor == "l"), $commands}}' |
+    sed "s|$repo|@repo@|g; s|$home|@home@|g; s|/tmp/nixos-system\.[A-Za-z0-9]*|@run@|g" >"results/$name.json"
 }
