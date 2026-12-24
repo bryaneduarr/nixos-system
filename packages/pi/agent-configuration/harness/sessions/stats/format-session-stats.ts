@@ -1,4 +1,5 @@
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { TOKENS_PER_THOUSAND } from "../../values/format-measures.ts";
 import {
   collectRecentSessionStats,
   DEFAULT_STATS_DAYS,
@@ -8,7 +9,6 @@ import {
   type SessionStats,
 } from "./session-stats.ts";
 
-const TOKENS_PER_THOUSAND = 1000;
 const TOP_TOOL_COUNT = 10;
 
 function ratio(part: number, whole: number): string {

@@ -3,6 +3,8 @@ import type { PromptSelection } from "../collect-prompts.ts";
 import { PromptBrowser, type PromptBrowserHost } from "./prompt-browser.ts";
 import type { ClipboardWriter } from "./prompt-keys.ts";
 
+export const ENTRY_TIMESTAMP = "2026-01-01T00:00:00.000Z";
+
 const plainTheme: SplitViewTheme = {
   fg: (_color, text) => text,
   bg: (_color, text) => text,

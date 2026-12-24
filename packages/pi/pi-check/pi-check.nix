@@ -1,7 +1,6 @@
 {
   biome,
   bun,
-  callPackage,
   fd,
   lib,
   nodejs_24,
@@ -10,8 +9,6 @@
   typescript,
 }:
 let
-  ruleAudit = callPackage ../../../scripts/rule-audit/rule-audit-package.nix { };
-
   dependencies = stdenvNoCC.mkDerivation {
     pname = "pi-check-dependencies";
     version = "0.1.0";
@@ -67,7 +64,6 @@ stdenvNoCC.mkDerivation {
     fd
     nodejs_24
     ripgrep
-    ruleAudit
     typescript
   ];
   dontConfigure = true;

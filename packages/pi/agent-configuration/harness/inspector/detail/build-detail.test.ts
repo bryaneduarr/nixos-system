@@ -2,9 +2,8 @@ import { beforeEach, describe, expect, test } from "bun:test";
 import { activityStore } from "../../activity/activity-store.ts";
 import { recordTokens } from "../../activity/record-messages.ts";
 import { NO_TOOL_RESULT_FIELDS } from "../../activity/tool-activity.ts";
+import { TEST_CWD } from "../../subagents/card/subagent-card.test-double.ts";
 import { buildDetail } from "./build-detail.ts";
-
-const TEST_CWD = "/tmp";
 
 describe("buildDetail", () => {
   test("task detail summarizes title, model, reasoning, tool calls, tokens, and context without dots", () => {

@@ -1,9 +1,8 @@
 import { expect, test } from "bun:test";
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
+import { ENTRY_TIMESTAMP } from "./browser/prompt-browser.test-double.ts";
 import { collectAgentOutputs, collectPrompts } from "./collect-prompts.ts";
-
-const timestamp = "2026-01-01T00:00:00.000Z";
 
 const usage = {
   input: 0,
@@ -19,7 +18,7 @@ function assistantEntry(id: string, content: AssistantMessage["content"]): Sessi
     type: "message",
     id,
     parentId: null,
-    timestamp,
+    timestamp: ENTRY_TIMESTAMP,
     message: {
       role: "assistant",
       content,
@@ -39,7 +38,7 @@ test("agent outputs keep only reply text, newest first", () => {
       type: "message",
       id: "u",
       parentId: null,
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: { role: "user", content: "question", timestamp: 0 },
     },
     assistantEntry("a1", [{ type: "text", text: "first reply" }]),
@@ -64,7 +63,7 @@ test("each output records how many turns before the latest one it belongs to", (
     type: "message",
     id,
     parentId: null,
-    timestamp,
+    timestamp: ENTRY_TIMESTAMP,
     message: { role: "user", content: id, timestamp: 0 },
   });
   const branch: SessionEntry[] = [
@@ -89,14 +88,14 @@ test("collection uses only the current branch and preserves an unsent whitespace
       type: "message",
       id: "1",
       parentId: null,
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: { role: "user", content: "earlier", timestamp: 1 },
     },
     {
       type: "custom_message",
       id: "2",
       parentId: "1",
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       customType: "note",
       content: "excluded custom",
       display: false,
@@ -105,7 +104,7 @@ test("collection uses only the current branch and preserves an unsent whitespace
       type: "message",
       id: "4",
       parentId: "2",
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: {
         role: "assistant",
         content: [{ type: "text", text: "excluded response" }],
@@ -128,7 +127,7 @@ test("collection uses only the current branch and preserves an unsent whitespace
       type: "message",
       id: "3",
       parentId: "2",
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: {
         role: "user",
         content: [
@@ -155,7 +154,7 @@ test("a prompt without text still counts as a turn", () => {
     type: "message",
     id,
     parentId: null,
-    timestamp,
+    timestamp: ENTRY_TIMESTAMP,
     message: { role: "user", content, timestamp: 0 },
   });
   const branch = [

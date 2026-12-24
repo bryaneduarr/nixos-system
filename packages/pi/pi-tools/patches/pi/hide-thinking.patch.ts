@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { TOOL_HISTORY_VISIBLE_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { assistantMessagePath, BUNDLED_COMPONENT_DECLARATION, MODULAR_COMPONENT_CLASS } from "../assistant-message.ts";
 import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const THINKING_STATUS = `\`Thinking blocks: \${this.hideThinkingBlock ? "hidden" : "visible"}\``;
@@ -11,7 +12,6 @@ const MODULAR_SPACER_HIDEABLE = [
   "this.contentContainer.addChild(thinkingRunIndex > 0 ? harnessThinkingWhenVisible(new Spacer(1)) : new Spacer(1));",
   "                needsSpacer = false;",
 ].join("\n");
-const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_HELPER = `function harnessThinkingWhenVisible(component) {
     return {
         render: (width) => Reflect.get(globalThis, "${TOOL_HISTORY_VISIBLE_KEY}") === false ? [] : component.render(width),
@@ -24,7 +24,6 @@ const BUNDLED_THINKING_STATUS = `,this.showStatus(\`Thinking blocks: \${this.hid
 const BUNDLED_SPACER = "needsSpacer&&(this.contentContainer.addChild(new Spacer(1)),needsSpacer=!1)";
 const BUNDLED_SPACER_HIDEABLE =
   "needsSpacer&&(this.contentContainer.addChild(thinkingRunIndex>0?harnessThinkingWhenVisible(new Spacer(1)):new Spacer(1)),needsSpacer=!1)";
-const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_HELPER = [
   "function harnessThinkingWhenVisible(component){",
   `return{render:width=>Reflect.get(globalThis,"${TOOL_HISTORY_VISIBLE_KEY}")===false?[]:component.render(width),`,
@@ -33,7 +32,7 @@ const BUNDLED_HELPER = [
 
 const packagePath = readPackagePath();
 
-const componentPath = join(packagePath, "dist/modes/interactive/components/assistant-message.js");
+const componentPath = assistantMessagePath(packagePath);
 replaceOnce(componentPath, MODULAR_REGION, MODULAR_REGION_HIDEABLE);
 replaceOnce(componentPath, MODULAR_SPACER, MODULAR_SPACER_HIDEABLE);
 replaceOnce(componentPath, MODULAR_COMPONENT_CLASS, `${MODULAR_HELPER}${MODULAR_COMPONENT_CLASS}`);

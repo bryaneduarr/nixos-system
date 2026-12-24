@@ -1,11 +1,11 @@
 import { beforeEach, expect, test } from "bun:test";
 import type { SplitViewTheme } from "../../split-view/split-view-frame.ts";
+import { TEST_CWD } from "../../subagents/card/subagent-card.test-double.ts";
 import { activityStore } from "../activity-store.ts";
 import { MESSAGE_ACTIVITY_NAME } from "../tool-activity.ts";
 import { ActivitySummary } from "./activity-summary.ts";
 import { activitySummaryState, activityVisibility, type TranscriptScroll } from "./summary-state.ts";
 
-const TEST_CWD = "/tmp";
 const WIDTH = 160;
 
 const atLatest: TranscriptScroll = { isAwayFromLatest: () => false };

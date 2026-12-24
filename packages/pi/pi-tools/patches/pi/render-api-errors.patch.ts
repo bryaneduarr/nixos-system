@@ -1,11 +1,10 @@
-import { join } from "node:path";
 import { API_ERROR_RENDERER_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { assistantMessagePath, BUNDLED_COMPONENT_DECLARATION, MODULAR_COMPONENT_CLASS } from "../assistant-message.ts";
 import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const MODULAR_PI_ERROR_TEXT = `new Text(theme.fg("error", \`Error: \${errorMsg}\`), this.outputPad, 0)`;
 const MODULAR_ERROR_TEXT = `this.contentContainer.addChild(${MODULAR_PI_ERROR_TEXT});`;
 const MODULAR_ERROR_BOX = `this.contentContainer.addChild(harnessApiErrorComponent(errorMsg) ?? ${MODULAR_PI_ERROR_TEXT});`;
-const MODULAR_COMPONENT_CLASS = "export class AssistantMessageComponent extends Container {";
 const MODULAR_RENDERER = `function harnessApiErrorComponent(errorMessage) {
     const renderApiError = Reflect.get(globalThis, "${API_ERROR_RENDERER_KEY}");
     if (typeof renderApiError !== "function")
@@ -17,7 +16,6 @@ const MODULAR_RENDERER = `function harnessApiErrorComponent(errorMessage) {
 const BUNDLED_PI_ERROR_TEXT = `new Text(theme.fg("error",\`Error: \${errorMsg}\`),this.outputPad,0)`;
 const BUNDLED_ERROR_TEXT = `this.contentContainer.addChild(${BUNDLED_PI_ERROR_TEXT})`;
 const BUNDLED_ERROR_BOX = `this.contentContainer.addChild(harnessApiErrorComponent(errorMsg)??${BUNDLED_PI_ERROR_TEXT})`;
-const BUNDLED_COMPONENT_DECLARATION = 'var OSC133_ZONE_START="\\x1B]133;A\\x07"';
 const BUNDLED_RENDERER = [
   "function harnessApiErrorComponent(errorMessage){",
   `let renderApiError=Reflect.get(globalThis,"${API_ERROR_RENDERER_KEY}");`,
@@ -27,7 +25,7 @@ const BUNDLED_RENDERER = [
 
 const packagePath = readPackagePath();
 
-const componentPath = join(packagePath, "dist/modes/interactive/components/assistant-message.js");
+const componentPath = assistantMessagePath(packagePath);
 replaceOnce(componentPath, MODULAR_ERROR_TEXT, MODULAR_ERROR_BOX);
 replaceOnce(componentPath, MODULAR_COMPONENT_CLASS, `${MODULAR_RENDERER}${MODULAR_COMPONENT_CLASS}`);
 

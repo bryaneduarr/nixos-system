@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { SessionEntry } from "@earendil-works/pi-coding-agent";
 import type { SplitViewTheme } from "../split-view/split-view-frame.ts";
 import { TURN_MENU_SHORTCUT, TURN_REFRESH_WIDGET_KEY, turnView } from "../transcript/turn-history.ts";
-import { requireElement } from "./browser/prompt-browser.test-double.ts";
+import { ENTRY_TIMESTAMP, requireElement } from "./browser/prompt-browser.test-double.ts";
 import type { PromptPanel } from "./browser/prompt-browser.ts";
 import { installPromptPreviews, type PromptContext, type PromptExtensionApi } from "./install-prompt-previews.ts";
 import type { PromptBrowserFactory, PromptOverlayOptions } from "./view-prompt.ts";
@@ -13,8 +13,6 @@ const plainTheme: SplitViewTheme = {
   bold: (text) => text,
 };
 
-const timestamp = "2026-01-01T00:00:00.000Z";
-
 test("the turn menu focuses the chosen turn and redraws the transcript", async () => {
   const handlers = new Map<string, (ctx: PromptContext) => Promise<void>>();
   const panels: PromptPanel[] = [];
@@ -23,7 +21,7 @@ test("the turn menu focuses the chosen turn and redraws the transcript", async (
     type: "message",
     id,
     parentId: null,
-    timestamp,
+    timestamp: ENTRY_TIMESTAMP,
     message: { role: "user", content: id, timestamp: 1 },
   });
   const ctx: PromptContext = {
@@ -73,14 +71,14 @@ test("installation opens the prompt viewer and browser with original branch text
       type: "message",
       id: "1",
       parentId: null,
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: { role: "user", content: "earlier", timestamp: 1 },
     },
     {
       type: "message",
       id: "2",
       parentId: "1",
-      timestamp,
+      timestamp: ENTRY_TIMESTAMP,
       message: {
         role: "user",
         content: [

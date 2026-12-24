@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { TOOL_HISTORY_VISIBLE_KEY } from "../../../agent-configuration/harness/transcript/pi-hook-keys.ts";
+import { assistantMessagePath } from "../assistant-message.ts";
 import { findBundledChunkContaining, readPackagePath, replaceOnce } from "../source-edit.ts";
 
 const packagePath = readPackagePath();
@@ -63,7 +64,7 @@ const modularFilter = `class HarnessFilteredChatContainer extends Container {
 }
 `;
 
-const componentPath = join(packagePath, "dist/modes/interactive/components/assistant-message.js");
+const componentPath = assistantMessagePath(packagePath);
 replaceOnce(componentPath, ASSISTANT_RENDER_BEFORE, ASSISTANT_RENDER_AFTER);
 
 const interactivePath = join(packagePath, "dist/modes/interactive/interactive-mode.js");
