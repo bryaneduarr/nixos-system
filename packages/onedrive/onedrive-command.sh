@@ -60,7 +60,7 @@ show_status() {
 
   print_styled "${BOLD}  Processes${RESET}\n"
   print_field 'mount:'
-  mount_processes=$(pgrep -fc 'rclone mount' 2>/dev/null || echo 0)
+  mount_processes=$(pgrep -fc 'rclone mount')
   print_styled "${DIM}$mount_processes rclone mount process(es)${RESET}\n"
   echo
 }
@@ -72,7 +72,11 @@ stop_mount() {
   fi
   systemctl --user stop "$SERVICE" >/dev/null 2>&1
   if is_mounted; then
-    "$RCLONE" umount "$MOUNT" >/dev/null 2>&1
+    "$FUSERMOUNT" -u "$MOUNT"
+  fi
+  if is_mounted; then
+    print_styled "${RED}OneDrive is still mounted${RESET} ${LONG_DASH} close the programs that use $MOUNT\n"
+    return 1
   fi
   print_styled "${GREEN}OneDrive unmounted and disconnected.${RESET}\n"
 }
@@ -112,8 +116,7 @@ case "$command_name" in
   start) start_mount ;;
   stop) stop_mount ;;
   restart)
-    stop_mount
-    start_mount
+    stop_mount && start_mount
     ;;
   help | -h | --help) echo "$USAGE" ;;
   *)
