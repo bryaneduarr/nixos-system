@@ -2,7 +2,7 @@ return {
   {
     "stevearc/oil.nvim",
     lazy = false,
-    dependencies = { { "echasnovski/mini.icons", opts = {} } },
+    dependencies = { { "nvim-mini/mini.icons", opts = {} } },
     opts = {
       columns = { "icon" },
       skip_confirm_for_simple_edits = true,
