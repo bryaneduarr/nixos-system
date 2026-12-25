@@ -24,14 +24,14 @@
     "SUPER, P, pseudo"
     "SUPER, B, exec, zen-twilight"
     "SUPER SHIFT, D, exec, desktop-theme toggle"
-    "SUPER, J, layoutmsg, togglesplit"
+    "SUPER SHIFT, J, layoutmsg, togglesplit"
 
     "SUPER, left, movefocus, l"
     "SUPER, right, movefocus, r"
     "SUPER, up, movefocus, u"
     "SUPER, down, movefocus, d"
-    "SUPER, l, movefocus, l"
-    "SUPER, h, movefocus, r"
+    "SUPER, h, movefocus, l"
+    "SUPER, l, movefocus, r"
     "SUPER, k, movefocus, u"
     "SUPER, j, movefocus, d"
 

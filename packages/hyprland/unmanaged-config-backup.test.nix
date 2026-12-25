@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   inherit (flake.inputs.nixpkgs) lib;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit
@@ -98,4 +98,4 @@ let
     echo passed > "$out"
   '';
 in
-lib.trim (builtins.readFile "${check}")
+builtins.readFile "${check}" == "passed\n"

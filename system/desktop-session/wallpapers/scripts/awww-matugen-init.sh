@@ -27,14 +27,15 @@ if [ -z "${WALLPAPER:-}" ] || [ ! -f "${WALLPAPER:-}" ]; then
 fi
 
 log "Pinging awww daemon..."
+WALLPAPER_STATE="not set, the daemon did not answer"
 for i in $(seq 1 200); do
   if timeout 2 awww img "$WALLPAPER" 2>/dev/null; then
-    log "Wallpaper set after ~$((i * 50))ms"
+    WALLPAPER_STATE="set after ~$((i * 50))ms"
     break
   fi
   sleep 0.05
 done
-log "Wallpaper: $WALLPAPER"
+log "Wallpaper $WALLPAPER_STATE: $WALLPAPER"
 
 remember_wallpaper "$WALLPAPER"
 

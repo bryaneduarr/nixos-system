@@ -32,7 +32,6 @@ in
 
       packages = with pkgs; [
         inputs.awww.packages.${pkgs.stdenv.hostPlatform.system}.default
-        bibata-cursors
         bluetui
         wl-clipboard
         wtype

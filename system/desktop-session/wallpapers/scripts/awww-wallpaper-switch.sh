@@ -46,6 +46,10 @@ if [ "$AWWW_OK" = false ]; then
 fi
 
 log "awww_ok=$AWWW_OK"
+if [ "$AWWW_OK" = false ]; then
+  echo "The wallpaper daemon did not accept $WALLPAPER. Nothing was changed." >&2
+  exit 1
+fi
 
 remember_wallpaper "$WALLPAPER"
 

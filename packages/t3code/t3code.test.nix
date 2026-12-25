@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   home = flake.nixosConfigurations.nixos.config.home-manager.users.bryaneduarr;
   scheme = "x-scheme-handler/t3code";
   launcher = "${home.home.homeDirectory}/.local/bin/t3code";

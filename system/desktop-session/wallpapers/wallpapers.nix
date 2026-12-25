@@ -28,13 +28,13 @@ lib.mkIf osConfig.custom.desktop-session.enable {
       Description = "awww wallpaper daemon";
       After = [ "graphical-session.target" ];
       PartOf = [ "graphical-session.target" ];
+      StartLimitIntervalSec = 0;
     };
 
     Service = {
       ExecStart = "${wallpaperPackage}/bin/awww-daemon";
       Restart = "on-failure";
       RestartSec = 0;
-      StartLimitIntervalSec = 0;
     };
 
     Install.WantedBy = [ "graphical-session.target" ];

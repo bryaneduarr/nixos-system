@@ -23,25 +23,21 @@ in
           fi
         '';
 
-        text = ''
-          onboarding = false
-
-          [experimental]
-          pane_history = true
-
-          [ui]
-          sidebar_collapsed_mode = "hidden"
-          tab_bar_start_hidden = true
-
-          [ui.sound.agents]
-          pi = "off"
-
-          [keys]
-          switch_workspace = "prefix+1..9"
-          previous_workspace = "prefix+shift+k"
-          next_workspace = "prefix+shift+j"
-          switch_tab = "prefix+alt+1..9"
-        '';
+        source = (pkgs.formats.toml { }).generate "herdr-config.toml" {
+          onboarding = false;
+          experimental.pane_history = true;
+          keys = {
+            switch_workspace = "prefix+1..9";
+            previous_workspace = "prefix+shift+k";
+            next_workspace = "prefix+shift+j";
+            switch_tab = "prefix+alt+1..9";
+          };
+          ui = {
+            sidebar_collapsed_mode = "hidden";
+            tab_bar_start_hidden = true;
+            sound.agents.pi = "off";
+          };
+        };
       };
     };
   };

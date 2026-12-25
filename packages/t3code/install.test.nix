@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   module = import ./t3code.home.nix {
     inherit pkgs;

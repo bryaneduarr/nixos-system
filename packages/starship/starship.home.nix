@@ -1,7 +1,6 @@
 {
   config,
   lib,
-  pkgs,
   ...
 }:
 let
@@ -14,12 +13,9 @@ in
   options.custom.starship.enable = lib.mkEnableOption "the Starship prompt";
 
   config = lib.mkIf cfg.enable {
-    home.packages = with pkgs; [
-      starship
-    ];
-
     programs.starship = {
       enable = true;
+      enableZshIntegration = false;
 
       settings = {
         add_newline = false;

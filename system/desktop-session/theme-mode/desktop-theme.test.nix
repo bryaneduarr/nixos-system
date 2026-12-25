@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../..);
+  flake = import ../../../scripts/verify/checkout-flake.nix;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (pkgs) lib;
 
@@ -171,6 +171,6 @@ let
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) checks);
 in
 if failed == [ ] then
-  lib.attrNames checks
+  true
 else
   throw "desktop-theme checks failed: ${lib.concatStringsSep ", " failed}"

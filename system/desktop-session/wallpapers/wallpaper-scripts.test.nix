@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../..);
+  flake = import ../../../scripts/verify/checkout-flake.nix;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (pkgs) lib;
 
@@ -105,6 +105,13 @@ let
     run "$compositor" awww-wallpaper-switch.sh
   '';
 
+  daemonFails = scenario "daemonFails" ''
+    add_wallpaper
+    ln -sf ${pkgs.coreutils}/bin/false "$HOME/bin/awww"
+    ln -s ${pkgs.coreutils}/bin/true "$HOME/bin/sleep"
+    run switch awww-wallpaper-switch.sh
+  '';
+
   emptyDirectory = eachCompositor "emptyDirectory" ''
     run "$compositor-init" awww-matugen-init.sh
     run "$compositor-switch" awww-wallpaper-switch.sh
@@ -129,10 +136,16 @@ let
       run.status == 1 && lib.hasInfix "No wallpapers found" run.output && run.events == "";
   };
 
-  checks = lib.mergeAttrsList (map checksFor compositors);
+  checks = lib.mergeAttrsList (map checksFor compositors) // {
+    failedDaemonChangesNothing =
+      let
+        run = daemonFails "switch";
+      in
+      run.status == 1 && run.cache == "missing" && run.events == "";
+  };
   failed = lib.attrNames (lib.filterAttrs (_: passed: !passed) checks);
 in
 if failed == [ ] then
-  lib.attrNames checks
+  true
 else
   throw "wallpaper script checks failed: ${lib.concatStringsSep ", " failed}"
