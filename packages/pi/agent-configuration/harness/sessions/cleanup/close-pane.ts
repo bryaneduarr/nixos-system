@@ -1,4 +1,5 @@
-import { isObjectRecord, isUnknownArray } from "../../values/value-state.ts";
+import { hasErrorCode, MISSING_FILE_CODE, NO_SUCH_PROCESS_CODE } from "../../values/error-codes.ts";
+import { isRecord, isUnknownArray } from "../../values/value-state.ts";
 import {
   HERDR_PANE_CLOSE,
   HERDR_PANE_GET,
@@ -9,8 +10,6 @@ import {
   PROCESS_EXIT_POLL_ATTEMPTS,
   WORKER_POLL_INTERVAL_MS,
 } from "../herdr/herdr-command.ts";
-import { MISSING_FILE_CODE, NO_SUCH_PROCESS_CODE } from "../registry/registry-directory.ts";
-import { hasErrorCode } from "../session-environment.ts";
 import { SHELL_NAME_PATTERN } from "./cleanup-target.ts";
 
 type ProcessOutcome = "running" | "exited" | "untrusted";
@@ -62,7 +61,7 @@ async function waitForProcessExit(target: PaneCloseTarget, dependencies: PaneClo
 
 export function dedicatedShell(target: PaneCloseTarget, inspection: PaneInspection): boolean {
   const { tab, pane, processInfo } = inspection;
-  if (!isObjectRecord(tab) || !isObjectRecord(pane) || !isObjectRecord(processInfo)) return false;
+  if (!isRecord(tab) || !isRecord(pane) || !isRecord(processInfo)) return false;
   const isTabOfTarget = tab.tab_id === target.tab && tab.workspace_id === target.workspace;
   const isPaneOfTarget =
     pane.pane_id === target.pane && pane.tab_id === target.tab && pane.workspace_id === target.workspace;
@@ -73,7 +72,7 @@ export function dedicatedShell(target: PaneCloseTarget, inspection: PaneInspecti
   const processes = processInfo.foreground_processes;
   if (!isUnknownArray(processes) || processes.length !== 1) return false;
   const shell: unknown = processes[0];
-  if (!isObjectRecord(shell)) return false;
+  if (!isRecord(shell)) return false;
   return shell.pid === processInfo.shell_pid && typeof shell.name === "string" && SHELL_NAME_PATTERN.test(shell.name);
 }
 

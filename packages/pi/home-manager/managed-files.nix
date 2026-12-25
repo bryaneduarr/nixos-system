@@ -18,14 +18,7 @@ let
     force = true;
   };
 
-  withoutTests =
-    directory:
-    lib.fileset.toSource {
-      root = directory;
-      fileset = lib.fileset.fileFilter (
-        file: !(lib.hasSuffix ".test.ts" file.name || lib.hasSuffix ".test-double.ts" file.name)
-      ) directory;
-    };
+  withoutTests = import ./installed-source.nix { inherit lib; };
 in
 lib.mkIf cfg.enable {
   home.file = {
@@ -51,7 +44,6 @@ lib.mkIf cfg.enable {
     ".pi/agent/skills/efficient-repository-workflow/SKILL.md" = mkSourceFile (
       agentConfiguration + "/skills/efficient-tools/SKILL.md"
     );
-    ".config/mcp/mcp.json" = mkJsonFile (agentConfiguration + "/settings/mcp-host-configuration.nix");
     ".pi/agent/extensions/codex-fast-mode" = {
       source = pkgs.runCommand "pi-codex-fast-mode" { } ''
         cp -r ${withoutTests (agentConfiguration + "/extensions/codex-fast-mode")} "$out"

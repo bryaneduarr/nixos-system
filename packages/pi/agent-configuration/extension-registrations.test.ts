@@ -27,6 +27,7 @@ const HARNESS_REGISTRATIONS = [
   "shortcut:alt+i",
   "command:activity",
   "event:session_start",
+  "event:session_tree",
   "event:agent_start",
   "event:agent_settled",
   "shortcut:alt+v",

@@ -10,6 +10,7 @@ import {
   SEARCH_TOOL_NAME,
 } from "../tools/harness-tools.ts";
 import { splitLeadingCd } from "../tools/run/run-request.ts";
+import { SEARCH_FAILURE_PREFIX } from "../tools/search/search-result.ts";
 import { firstLine, oneLine } from "../values/text-lines.ts";
 import {
   DONE_DETAIL_LABEL,
@@ -131,7 +132,8 @@ export function resultFailed(tool: HarnessTool, text: string): boolean {
       return (
         text.startsWith("No query provided.") ||
         text.startsWith("Limit must be greater than zero.") ||
-        text.startsWith("Path not found:")
+        text.startsWith("Path not found:") ||
+        text.startsWith(SEARCH_FAILURE_PREFIX)
       );
     default:
       return tool satisfies never;

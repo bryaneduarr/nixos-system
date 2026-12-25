@@ -97,7 +97,8 @@ export async function outlineFile(absolutePath: string): Promise<BackendToolResu
   const [, ...items] = result.stdout.trimEnd().split("\n");
   if (items.length === 0) return { found: false };
 
-  const shown = items.slice(0, OUTLINE_MAX_LINES).map((item) => item.trimStart());
+  const listed = items.slice(0, OUTLINE_MAX_LINES).map((item) => item.trimStart());
+  const shown = takeLinesWithinBudget(listed, MAX_READ_CHARS);
   const omitted = items.length - shown.length;
   const omittedNote = omitted > 0 ? [`... ${omitted} more items`] : [];
   return { found: true, text: [...shown, ...omittedNote].join("\n") };

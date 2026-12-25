@@ -1,7 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createHarnessRenderers } from "../../tool-rendering/harness-renderers.ts";
-import { splitLines, withLineNumbers } from "../../values/text-lines.ts";
+import { splitLines, takeLinesWithinBudget, withLineNumbers } from "../../values/text-lines.ts";
 import { READ_TOOL_NAME } from "../harness-tools.ts";
 import { resolveToolPath, stripAtPrefix } from "../tool-paths.ts";
 import { toTextToolResult } from "../tool-result.ts";
@@ -9,6 +9,7 @@ import {
   LARGE_FILE_BYTES,
   LARGE_FILE_LINES,
   type LoadedFile,
+  MAX_READ_CHARS,
   ReadParamsSchema,
   type ReadRequest,
   STRUCTURE_HEAD_LINES,
@@ -53,7 +54,7 @@ async function readAutomaticSelection(file: LoadedFile): Promise<string> {
     return [`${file.displayPath} (${total} lines)`, withLineNumbers(file.lines, 1)].join("\n\n");
   }
 
-  const head = file.lines.slice(0, STRUCTURE_HEAD_LINES);
+  const head = takeLinesWithinBudget(file.lines.slice(0, STRUCTURE_HEAD_LINES), MAX_READ_CHARS);
   return [
     `${file.displayPath} (${total} lines, ${size} bytes) - large file, showing structure only`,
     await structureSection(file),
@@ -72,7 +73,7 @@ function toLoadedFile(displayPath: string, absolutePath: string, content: string
   };
 }
 
-async function readSource(request: ReadRequest): Promise<string> {
+export async function readSource(request: ReadRequest): Promise<string> {
   const displayPath = stripAtPrefix(request.path);
   const absolutePath = resolveToolPath(request.cwd, request.path);
 

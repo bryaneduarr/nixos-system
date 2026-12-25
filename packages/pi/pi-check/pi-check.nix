@@ -3,7 +3,6 @@
   bun,
   callPackage,
   fd,
-  importNpmLock,
   lib,
   nodejs_24,
   ripgrep,
@@ -11,14 +10,10 @@
   typescript,
 }:
 let
-  dependencies = importNpmLock.buildNodeModules {
-    npmRoot = ../.;
-    nodejs = nodejs_24;
-    derivationArgs = {
-      npmDeps = callPackage ../pi-tools/npm-sources.nix { };
-      npmFlags = [ "--legacy-peer-deps" ];
-    };
-  };
+  dependencies = callPackage ./node-modules.nix { };
+  installedHarness = import ../home-manager/installed-source.nix {
+    inherit lib;
+  } ../agent-configuration/harness;
 in
 stdenvNoCC.mkDerivation {
   name = "pi-check";
@@ -27,6 +22,7 @@ stdenvNoCC.mkDerivation {
     fileset = lib.fileset.unions [
       ../agent-configuration
       ../pi-tools
+      ./live-session
       ../package.json
       ../tsconfig.json
       ../biome.json
@@ -52,6 +48,7 @@ stdenvNoCC.mkDerivation {
     biome ci .
     node node_modules/.bin/knip
     bun test
+    bash ${./check-installed-worker.sh} ${installedHarness}
     runHook postBuild
   '';
 

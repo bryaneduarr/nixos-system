@@ -1,4 +1,4 @@
-import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { AgentSession, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { toValueState } from "../../values/value-state.ts";
 import { createApprovedCommandTool } from "../roles/approved-command.ts";
 import { APPROVED_COMMAND_TOOL, resolveTaskRole } from "../roles/task-roles.ts";
@@ -20,7 +20,12 @@ import {
   type TaskRequest,
 } from "./task-request.ts";
 import { parseTaskOutput, type TaskResult } from "./task-result.ts";
-import { createTaskResourceLoader, createTaskSession, promptTaskSession } from "./task-session.ts";
+import {
+  createTaskResourceLoader,
+  createTaskSession,
+  type PromptTaskOutcome,
+  promptTaskSession,
+} from "./task-session.ts";
 import {
   COMPLETED_TASK_LABEL,
   createTaskProgress,
@@ -38,6 +43,12 @@ interface RunTaskInput {
   readonly onProgress: SubagentProgressListener;
 }
 
+interface TaskOutcomeInput {
+  readonly messages: AgentSession["messages"];
+  readonly promptOutcome: PromptTaskOutcome;
+  readonly isAbortRequested: boolean;
+}
+
 function taskPrompt(request: TaskRequest): string {
   const contextBlock =
     request.context.state === "present" && request.context.value ? `Context:\n${request.context.value}\n\n` : "";
@@ -48,6 +59,33 @@ function taskStatusOf(wasCancelled: boolean, failed: boolean): TaskStatus {
   if (wasCancelled) return "cancelled";
 
   return failed ? "error" : "success";
+}
+
+export function readTaskOutcome(input: TaskOutcomeInput) {
+  const { messages, promptOutcome, isAbortRequested } = input;
+  const output = finalAssistantText(messages);
+  const parsedOutput = parseTaskOutput(output);
+  const assistant = readAssistantOutcome(messages);
+  const { promptError } = promptOutcome;
+  const promptErrors = promptError.state === "present" && promptError.value !== "" ? [promptError.value] : [];
+
+  const isStoppedByAbort =
+    assistant.stopReason.state === "present" && assistant.stopReason.value === ABORTED_STOP_REASON;
+  const wasCancelled = isAbortRequested || promptOutcome.timedOut || isStoppedByAbort;
+  const hasPromptError = promptErrors.length > 0;
+  const hasErrorStopReason =
+    assistant.stopReason.state === "present" && assistant.stopReason.value === ERROR_STOP_REASON;
+  const hasNoOutput = output === "";
+  const failed = hasPromptError || hasErrorStopReason || hasNoOutput;
+
+  const errors = [
+    ...parsedOutput.errors,
+    ...(promptOutcome.timedOut ? [TIMED_OUT_ERROR_MESSAGE] : []),
+    ...promptErrors,
+    ...(assistant.errorMessage.state === "present" ? [assistant.errorMessage.value] : []),
+  ];
+
+  return { status: taskStatusOf(wasCancelled, failed), report: { ...parsedOutput, errors } };
 }
 
 export async function runTask(input: RunTaskInput): Promise<TaskResult> {
@@ -105,38 +143,12 @@ export async function runTask(input: RunTaskInput): Promise<TaskResult> {
       usageState: "reported",
       usage: usageFromMessages(session.messages, readContextTokens(session)),
     };
-    const output = finalAssistantText(session.messages);
-    const parsedOutput = parseTaskOutput(output);
-    const assistant = readAssistantOutcome(session.messages);
-    const { promptError } = promptOutcome;
-    const promptErrors = promptError.state === "present" && promptError.value !== "" ? [promptError.value] : [];
-
-    const isAbortRequested = signal.aborted;
-    const isStoppedByAbort =
-      assistant.stopReason.state === "present" && assistant.stopReason.value === ABORTED_STOP_REASON;
-    const wasCancelled = isAbortRequested || promptOutcome.timedOut || isStoppedByAbort;
-    const hasPromptError = promptErrors.length > 0;
-    const hasErrorStopReason =
-      assistant.stopReason.state === "present" && assistant.stopReason.value === ERROR_STOP_REASON;
-    const hasNoOutput = output === "";
-    const failed = hasPromptError || hasErrorStopReason || hasNoOutput;
-
-    progress.status = taskStatusOf(wasCancelled, failed);
+    const outcome = readTaskOutcome({ messages: session.messages, promptOutcome, isAbortRequested: signal.aborted });
+    progress.status = outcome.status;
     progress.currentTask = progress.status === "success" ? COMPLETED_TASK_LABEL : STOPPED_TASK_LABEL;
     publish();
 
-    const errors = [
-      ...parsedOutput.errors,
-      ...(promptOutcome.timedOut ? [TIMED_OUT_ERROR_MESSAGE] : []),
-      ...promptErrors,
-      ...(assistant.errorMessage.state === "present" ? [assistant.errorMessage.value] : []),
-    ];
-
-    return {
-      ...progress,
-      ...parsedOutput,
-      errors,
-    };
+    return { ...progress, ...outcome.report };
   } finally {
     unsubscribe();
     session.dispose();

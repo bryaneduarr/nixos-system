@@ -1,7 +1,7 @@
 import type { SubToolActivity, ToolActivityUsage } from "../../activity/parsing/subagent-metadata.ts";
 import type { ToolActivity } from "../../activity/tool-activity.ts";
 import { THEME_ACCENT } from "../../split-view/split-view-frame.ts";
-import { formatDuration, formatTime, formatTokens, SUMMARY_LABEL_WIDTH } from "../../values/format-measures.ts";
+import { formatDuration, formatTime, formatTokens } from "../../values/format-measures.ts";
 import {
   contextUsageLabel,
   modelLabel,
@@ -13,6 +13,7 @@ import { EMPTY_VALUE_LABEL } from "./detail-content.ts";
 import { BLANK_DETAIL_LINE, type DetailLine } from "./detail-lines.ts";
 
 const NOT_REPORTED_TEXT = "The provider did not report token usage.";
+const SUMMARY_LABEL_WIDTH = 11;
 const LABEL_WIDTH = 12;
 
 function summaryField(label: string, text: string): DetailLine {

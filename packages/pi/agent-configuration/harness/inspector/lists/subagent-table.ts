@@ -5,7 +5,7 @@ import type { ToolActivity } from "../../activity/tool-activity.ts";
 import { listRow, THEME_DIM, THEME_MUTED, TRUNCATION_MARK } from "../../split-view/split-view-frame.ts";
 import { padCell } from "../../split-view/split-view-layout.ts";
 import { TASK_TOOL_NAME } from "../../subagents/roles/task-roles.ts";
-import { formatDuration, formatTokens, ROW_NUMBER_WIDTH } from "../../values/format-measures.ts";
+import { formatDuration, formatTokens } from "../../values/format-measures.ts";
 import {
   contextUsageLabel,
   modelShortLabel,
@@ -18,6 +18,7 @@ import { EMPTY_VALUE_LABEL } from "../detail/detail-content.ts";
 import type { InspectorNavigation } from "../navigation/inspector-navigation.ts";
 
 export const TWO_SPACES = "  ";
+const ROW_NUMBER_WIDTH = 2;
 
 const SUBAGENT_TABLE_COLUMNS: readonly SubagentTableColumn[] = [
   { key: "number", width: 3 },

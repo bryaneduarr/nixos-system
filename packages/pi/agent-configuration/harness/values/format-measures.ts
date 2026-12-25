@@ -8,8 +8,6 @@ export const TOKENS_PER_THOUSAND = 1000;
 const TOKENS_PER_MILLION = 1_000_000;
 const DECIMAL_KILO_TOKENS_LIMIT = 10_000;
 export const DECIMAL_PERCENT_LIMIT = 10;
-export const SUMMARY_LABEL_WIDTH = 11;
-export const ROW_NUMBER_WIDTH = 2;
 
 export function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? "" : "s"}`;

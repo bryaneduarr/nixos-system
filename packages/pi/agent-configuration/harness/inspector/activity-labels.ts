@@ -18,7 +18,6 @@ import type { TaskStatus } from "../subagents/tasks/task-progress.ts";
 import { harnessToolTarget } from "../tool-rendering/result-presentation.ts";
 import { isHarnessTool } from "../tools/harness-tools.ts";
 import { DECIMAL_PERCENT_LIMIT, formatTokens } from "../values/format-measures.ts";
-import { DOT_SEPARATOR } from "../values/text-lines.ts";
 import type { ValueState } from "../values/value-state.ts";
 import type { PseudoEntryTool } from "./detail/build-detail.ts";
 import { EMPTY_VALUE_LABEL, formatValue, NO_MODEL_LABEL } from "./detail/detail-content.ts";
@@ -114,15 +113,6 @@ function readPeakTokens(usage: SubagentUsage): ValueState<number> {
 
 export function spentTokensLabel(usage: ToolActivityUsage): string {
   return usage.usageState === "reported" ? formatTokens(usage.usage.totalTokens) : EMPTY_VALUE_LABEL;
-}
-
-export function turnUsageLabel(usage: SubagentUsage): string {
-  return [
-    `in ${formatTokens(usage.inputTokens)}`,
-    `out ${formatTokens(usage.outputTokens)}`,
-    `cache read ${formatTokens(usage.cacheReadTokens)}`,
-    `cache write ${formatTokens(usage.cacheWriteTokens)}`,
-  ].join(DOT_SEPARATOR);
 }
 
 export function usageLabel(usage: ToolActivityUsage, model: ValueState<SubagentModel>): string {

@@ -33,7 +33,6 @@ export async function stopSessionMonitor(state: SessionMonitorState, preserveNam
   if (session.timer.state === "present") clearInterval(session.timer.value);
   if (session.removeInputListener.state === "present") session.removeInputListener.value();
   if (session.publishing.state === "present") await session.publishing.value.catch(() => {});
-  if (session.latest.state === "present") await session.herdr.release(session.latest.value).catch(() => {});
   await session.registry.remove(session.identity, preserveName);
 }
 
@@ -60,6 +59,7 @@ export async function startSessionMonitor(
   try {
     const socket = await readSessionSocket();
     const registry = createSessionRegistry(resolveSessionRegistryDirectory(socket));
+    await registry.pruneHistory();
     const herdr = dependencies.herdr(registry, socket);
     const pane = await herdr.current();
     const identity = await resolveSessionIdentity(socket);

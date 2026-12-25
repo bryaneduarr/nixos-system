@@ -10,6 +10,7 @@ export const PI_MANAGED_SESSION_VARIABLE = "PI_MANAGED_SESSION";
 export const PI_SESSION_REGISTRY_VARIABLE = "PI_SESSION_REGISTRY";
 export const XDG_STATE_HOME_VARIABLE = "XDG_STATE_HOME";
 export const SESSION_STALE_MS = 15_000;
+export const HEARTBEAT_INTERVAL_MS = 5000;
 export const RESERVATION_STALE_MS = 60_000;
 export const SESSION_IDENTITY_PATTERN = /^[a-f0-9-]{36}$/;
 export const ABSOLUTE_PATH_PATTERN = /^\//;
@@ -36,8 +37,4 @@ export async function processSessionIdentity(scope: string, pid: number): Promis
   const start = await processStartIdentity(pid);
   const hash = createHash("sha256").update(`${scope}:${pid}:${start}`).digest("hex");
   return [hash.slice(0, 8), hash.slice(8, 12), hash.slice(12, 16), hash.slice(16, 20), hash.slice(20, 32)].join("-");
-}
-
-export function hasErrorCode(error: unknown, code: string): boolean {
-  return error instanceof Error && "code" in error && error.code === code;
 }

@@ -93,6 +93,15 @@ export function installActivityEvents(pi: ExtensionAPI): void {
   const publisher = createActivityPublisher();
   const assistantRecorder = createAssistantMessageRecorder();
 
+  const showCurrentBranch = (ctx: ExtensionContext): void => {
+    assistantRecorder.reset();
+    hydrateFromSession(ctx);
+    activitySummaryState.clearCompletions();
+    publisher.resetWork();
+    restoreCompletions(ctx);
+    publisher.touch(ctx);
+  };
+
   pi.registerEntryRenderer(ACTIVITY_SUMMARY_ENTRY, () => undefined);
   installAssistantMessageEvents(pi, publisher, assistantRecorder);
   installToolActivityEvents(pi, publisher.touch, publisher.publish);
@@ -101,13 +110,10 @@ export function installActivityEvents(pi: ExtensionAPI): void {
   pi.on("session_start", (_event, ctx) => {
     activityVisibility.reset();
     if (ctx.mode === "tui") ctx.ui.setHiddenThinkingLabel("");
-    assistantRecorder.reset();
-    hydrateFromSession(ctx);
-    activitySummaryState.clearCompletions();
-    publisher.resetWork();
-    restoreCompletions(ctx);
-    publisher.touch(ctx);
+    showCurrentBranch(ctx);
   });
+
+  pi.on("session_tree", (_event, ctx) => showCurrentBranch(ctx));
 
   pi.on("agent_start", (_event, ctx) => {
     activityVisibility.setAgentWorking(true);

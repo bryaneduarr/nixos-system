@@ -1,6 +1,6 @@
 import { Type } from "typebox";
 import { pathExists, resolveToolPath } from "../tool-paths.ts";
-import { parseJsonLine, runArgv } from "../tool-process.ts";
+import { COMMAND_NOT_FOUND_EXIT_CODE, type ExecResult, parseJsonLine, runArgv } from "../tool-process.ts";
 import type { SearchCommandRequest, SearchMatch, SearchScope } from "./search-request.ts";
 import { EMPTY_LINE_TEXT } from "./search-result.ts";
 
@@ -36,7 +36,18 @@ const RgEventSchema = Type.Object({
 
 const RG_ERROR_EXIT_CODE = 2;
 
-export async function fdMatches(request: SearchCommandRequest): Promise<string[]> {
+export type SearchOutcome<Match> =
+  | { readonly completed: true; readonly matches: readonly Match[] }
+  | { readonly completed: false; readonly reason: string };
+
+function toSearchOutcome<Match>(result: ExecResult, matches: readonly Match[]): SearchOutcome<Match> {
+  if (result.killed) return { completed: false, reason: "cancelled" };
+  const errorText = result.stderr.trim();
+  const isFailed = result.code === COMMAND_NOT_FOUND_EXIT_CODE || (result.code !== 0 && errorText !== "");
+  return isFailed && matches.length === 0 ? { completed: false, reason: errorText } : { completed: true, matches };
+}
+
+export async function fdMatches(request: SearchCommandRequest): Promise<SearchOutcome<string>> {
   const { cwd, query, scope, cancellation } = request;
   const isPathQuery = query.includes("/");
   const argv: readonly [string, ...string[]] = [
@@ -54,12 +65,12 @@ export async function fdMatches(request: SearchCommandRequest): Promise<string[]
     scope.kind === "path" ? scope.path : ".",
   ];
   const result = await runArgv(cwd, argv, cancellation);
-  if (result.code !== 0) return [];
-  return result.stdout
+  const files = result.stdout
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter(Boolean)
     .map((line) => (line.startsWith("./") ? line.slice(2) : line));
+  return toSearchOutcome(result, files);
 }
 
 export async function isMissingPath(cwd: string, path: string): Promise<boolean> {
@@ -96,18 +107,18 @@ function parseRgMatches(stdout: string): SearchMatch[] {
   return matches;
 }
 
-export async function rgMatches(request: SearchCommandRequest): Promise<SearchMatch[]> {
+export async function rgMatches(request: SearchCommandRequest): Promise<SearchOutcome<SearchMatch>> {
   const { cwd, query, scope, cancellation } = request;
   const result = await runArgv(cwd, rgArgv(query, scope, false), cancellation);
   const matches = parseRgMatches(result.stdout);
   const isRejectedPattern = result.code === RG_ERROR_EXIT_CODE && matches.length === 0;
-  if (!isRejectedPattern) return matches;
+  if (!isRejectedPattern) return toSearchOutcome(result, matches);
 
   const literalResult = await runArgv(cwd, rgArgv(query, scope, true), cancellation);
-  return parseRgMatches(literalResult.stdout);
+  return toSearchOutcome(literalResult, parseRgMatches(literalResult.stdout));
 }
 
-export async function structuralMatches(request: SearchCommandRequest): Promise<SearchMatch[]> {
+export async function structuralMatches(request: SearchCommandRequest): Promise<SearchOutcome<SearchMatch>> {
   const { cwd, query, scope, cancellation } = request;
   const argv: readonly [string, ...string[]] = [
     "ast-grep",
@@ -118,7 +129,6 @@ export async function structuralMatches(request: SearchCommandRequest): Promise<
     ...(scope.kind === "path" ? [scope.path] : []),
   ];
   const result = await runArgv(cwd, argv, cancellation);
-  if (result.code !== 0) return [];
   const matches: SearchMatch[] = [];
   for (const rawLine of result.stdout.split("\n")) {
     if (!rawLine.trim()) continue;
@@ -131,5 +141,5 @@ export async function structuralMatches(request: SearchCommandRequest): Promise<
       text: event.lines === undefined ? EMPTY_LINE_TEXT : event.lines.replace(AFTER_FIRST_LINE_PATTERN, ""),
     });
   }
-  return matches;
+  return toSearchOutcome(result, matches);
 }

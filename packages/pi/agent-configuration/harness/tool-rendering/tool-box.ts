@@ -79,14 +79,12 @@ export class ToolBox implements Component {
 
   constructor(
     private readonly theme: Pick<Theme, "fg">,
-    title: string,
-    lines: readonly string[],
     color: ThemeColor,
     private readonly showElapsed: boolean,
   ) {
     this.content = {
-      title,
-      lines,
+      title: "",
+      lines: [],
       toolCall: { state: "absent" },
       color,
       elapsedStartedAt: { state: "absent" },
@@ -143,7 +141,7 @@ export class ToolBox implements Component {
 
 export function reuseOrCreateToolBox(lastComponent: ValueState<Component>, theme: Theme, color: ThemeColor): ToolBox {
   if (lastComponent.state === "present" && lastComponent.value instanceof ToolBox) return lastComponent.value;
-  return new ToolBox(theme, "", [], color, true);
+  return new ToolBox(theme, color, true);
 }
 
 export const EMPTY = new EmptyComponent();

@@ -29,7 +29,7 @@ interface CreateTaskSessionInput {
   readonly resourceLoader: DefaultResourceLoader;
 }
 
-interface PromptTaskOutcome {
+export interface PromptTaskOutcome {
   readonly timedOut: boolean;
   readonly promptError: ValueState<string>;
 }

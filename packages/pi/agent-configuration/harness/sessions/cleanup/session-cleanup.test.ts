@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
+import { MISSING_FILE_CODE } from "../../values/error-codes.ts";
 import type { HerdrCommand } from "../herdr/herdr-command.ts";
 import { createLiveSession } from "../registry/live-session.test-double.ts";
-import { MISSING_FILE_CODE } from "../registry/registry-directory.ts";
 import { dedicatedShell, type PaneCloseTarget } from "./close-pane.ts";
 import { cleanupAfterExit, explicitExitAfterExit } from "./run-cleanup-worker.ts";
 import { type CleanupContext, canCleanup } from "./schedule-cleanup.ts";

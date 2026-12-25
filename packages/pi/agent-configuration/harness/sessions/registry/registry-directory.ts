@@ -1,15 +1,12 @@
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
-import { access, chmod, mkdir, readdir, readFile, realpath, stat, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { access, chmod, mkdir, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { homedir, uptime } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { expandHome } from "../../tools/tool-paths.ts";
-import {
-  hasErrorCode,
-  isSessionIdentity,
-  PI_SESSION_REGISTRY_VARIABLE,
-  XDG_STATE_HOME_VARIABLE,
-} from "../session-environment.ts";
+import { hasErrorCode, MISSING_FILE_CODE } from "../../values/error-codes.ts";
+import { MILLISECONDS_PER_SECOND } from "../../values/format-measures.ts";
+import { isSessionIdentity, PI_SESSION_REGISTRY_VARIABLE, XDG_STATE_HOME_VARIABLE } from "../session-environment.ts";
 
 const REGISTRY_KEY_LENGTH = 24;
 export const PRIVATE_DIRECTORY_MODE = 0o700;
@@ -22,14 +19,12 @@ export const LIVE_SESSION_FILE_PATTERN = /^[a-f0-9-]{36}\.json$/;
 export const RESERVATION_FILE_PATTERN = /^[a-f0-9-]{36}\.reservation$/;
 const PROJECT_MARKER_FILE_PATTERN = /^[a-f0-9]{64}\.project$/;
 export const PROJECT_FALLBACK_PREFIX = "project-";
-export const MISSING_FILE_CODE = "ENOENT";
-export const EXISTING_FILE_CODE = "EEXIST";
 export const LIVE_SESSION_SUFFIX = ".json";
 export const RESERVATION_SUFFIX = ".reservation";
 const HISTORY_SUFFIX = ".history";
+const HISTORY_FILE_PATTERN = /^[a-f0-9-]{36}\.history$/;
 export const PROJECT_MARKER_SUFFIX = ".project";
 export const TEMPORARY_FILE_SUFFIX = ".tmp";
-export const NO_SUCH_PROCESS_CODE = "ESRCH";
 
 export async function canonicalDirectory(path: string, cwd: string): Promise<string> {
   const canonical = await realpath(resolve(cwd, expandHome(path)));
@@ -81,4 +76,18 @@ export async function markSessionUsed(directory: string, identity: string): Prom
   if (!isSessionIdentity(identity)) throw new Error(INVALID_SESSION_IDENTITY_MESSAGE);
   await prepareRegistryDirectory(directory);
   await writeFile(join(directory, `${identity}${HISTORY_SUFFIX}`), "used", { mode: PRIVATE_FILE_MODE });
+}
+
+export async function pruneSessionHistory(directory: string): Promise<void> {
+  await prepareRegistryDirectory(directory);
+  const bootedAt = Date.now() - uptime() * MILLISECONDS_PER_SECOND;
+  for (const file of await readdir(directory)) {
+    if (!HISTORY_FILE_PATTERN.test(file)) continue;
+    const path = join(directory, file);
+    try {
+      if ((await stat(path)).mtimeMs < bootedAt) await rm(path, { force: true });
+    } catch (error) {
+      if (!hasErrorCode(error, MISSING_FILE_CODE)) throw error;
+    }
+  }
 }

@@ -4,10 +4,11 @@
     "agent-configuration/harness/harness.extension.ts",
     "agent-configuration/extensions/*.ts",
     "agent-configuration/extensions/*/*.extension.ts",
+    "pi-check/live-session/fake-model.ts",
     "pi-tools/patches/*/*.patch.ts",
     "**/*.test.ts"
   ],
-  "project": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts"],
+  "project": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts", "pi-check/**/*.ts"],
   "ignoreBinaries": ["tsc", "biome"],
   "ignoreDependencies": [
     "@earendil-works/pi-client",
@@ -17,7 +18,6 @@
     "@juvio15/pi-ast-grep",
     "pi-claude-bridge",
     "pi-lsp-adapter",
-    "pi-mcp-adapter",
     "pi-tree-sitter",
     "pi-web-access"
   ]

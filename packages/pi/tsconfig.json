@@ -16,5 +16,5 @@
       "pi-powerline-footer/theme.ts": ["./agent-configuration/extensions/codex-fast-mode/powerline-theme.d.ts"]
     }
   },
-  "include": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts"]
+  "include": ["agent-configuration/**/*.ts", "pi-tools/**/*.ts", "pi-check/**/*.ts"]
 }

@@ -20,6 +20,8 @@ const DEFINITION_KEYWORDS = [
 ];
 
 export const EMPTY_LINE_TEXT = "";
+export const SEARCH_FAILURE_PREFIX = "Search failed: ";
+export const SEARCH_STRATEGY_LABEL = "Strategy: ";
 
 function isBareIdentifier(query: string): boolean {
   return /^[A-Za-z_$][A-Za-z0-9_$.-]*$/.test(query.trim());

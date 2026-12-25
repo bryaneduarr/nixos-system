@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { isObjectRecord, readObjectValue } from "../../values/value-state.ts";
+import { isRecord } from "../../values/value-state.ts";
 import {
   HERDR_API_SOCKET_VARIABLE,
   HERDR_BIN_PATH_VARIABLE,
@@ -20,13 +20,8 @@ const HERDR_AGENT = "agent";
 const HERDR_NOTIFICATION = "notification";
 const HERDR_REPORT_AGENT = "report-agent";
 const HERDR_REPORT_AGENT_SESSION = "report-agent-session";
-const HERDR_RELEASE_AGENT = "release-agent";
 
-const SILENT_HERDR_COMMANDS: ReadonlySet<string> = new Set([
-  HERDR_REPORT_AGENT,
-  HERDR_REPORT_AGENT_SESSION,
-  HERDR_RELEASE_AGENT,
-]);
+const SILENT_HERDR_COMMANDS: ReadonlySet<string> = new Set([HERDR_REPORT_AGENT, HERDR_REPORT_AGENT_SESSION]);
 
 export const HERDR_PANE_CURRENT: readonly string[] = [HERDR_PANE, "current", "--current"];
 export const HERDR_PANE_GET: readonly string[] = [HERDR_PANE, "get"];
@@ -36,7 +31,6 @@ export const HERDR_PANE_LAYOUT: readonly string[] = [HERDR_PANE, "layout", "--pa
 export const HERDR_PANE_SPLIT: readonly string[] = [HERDR_PANE, "split", "--pane"];
 export const HERDR_PANE_RENAME: readonly string[] = [HERDR_PANE, "rename"];
 export const HERDR_PANE_CLOSE: readonly string[] = [HERDR_PANE, "close"];
-export const HERDR_PANE_RELEASE_AGENT: readonly string[] = [HERDR_PANE, HERDR_RELEASE_AGENT];
 export const HERDR_PANE_REPORT_AGENT: readonly string[] = [HERDR_PANE, HERDR_REPORT_AGENT];
 export const HERDR_PANE_REPORT_AGENT_SESSION: readonly string[] = [HERDR_PANE, HERDR_REPORT_AGENT_SESSION];
 export const HERDR_AGENT_RENAME: readonly string[] = [HERDR_AGENT, "rename"];
@@ -76,6 +70,11 @@ export const WORKSPACE_ID_PATTERN = /^w\d+$/;
 
 export type HerdrCommand = (args: readonly string[]) => Promise<Record<string, unknown>>;
 
+export function readObjectValue(candidate: unknown): Record<string, unknown> {
+  if (!isRecord(candidate)) throw new Error("Invalid Herdr response");
+  return candidate;
+}
+
 function resolveHerdrBinary(env: NodeJS.ProcessEnv): string {
   return env[HERDR_BIN_PATH_VARIABLE] || DEFAULT_HERDR_BINARY;
 }
@@ -104,7 +103,7 @@ function herdrError(candidate: unknown): Error {
 
 function throwStructuredHerdrError(failure: unknown): void {
   for (const key of FAILURE_OUTPUT_KEYS) {
-    const output = isObjectRecord(failure) ? failure[key] : undefined;
+    const output = isRecord(failure) ? failure[key] : undefined;
     if (typeof output !== "string" || output === "") continue;
     let response: Record<string, unknown>;
     try {

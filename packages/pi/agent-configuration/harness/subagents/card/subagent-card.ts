@@ -35,7 +35,7 @@ interface RenderSubagentCardInput {
 function reusableBox(theme: SubagentCardTheme, lastComponent: ValueState<Component>): ToolBox {
   if (lastComponent.state === "present" && lastComponent.value instanceof ToolBox) return lastComponent.value;
 
-  return new ToolBox(theme, "", [], THEME_ACCENT, false);
+  return new ToolBox(theme, THEME_ACCENT, false);
 }
 
 function resolveCardProgress(

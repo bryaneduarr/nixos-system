@@ -19,7 +19,6 @@ for patch in \
   node "pi-tools/patches/pi/$patch.patch.ts" "$modules/@earendil-works/pi-coding-agent"
 done
 node pi-tools/patches/extensions/load-lua-grammar.patch.ts "$modules/pi-tree-sitter"
-node pi-tools/patches/extensions/share-lsp-host-packages.patch.ts "$modules/pi-lsp-adapter"
 node pi-tools/patches/extensions/hide-empty-context.patch.ts "$modules/pi-powerline-footer"
 node pi-tools/patches/extensions/render-input-card.patch.ts "$modules/pi-powerline-footer"
 ln -s "$modules/.bin/knip" "$out/bin/knip"
