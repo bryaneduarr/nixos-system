@@ -29,6 +29,7 @@ flowchart LR
 
 - Claude Code, OpenCode and Pi rewrite their own settings files. Activation therefore merges the two MCP servers into those files instead of replacing them.
 - `chrome-isolated` deletes its browser when the session ends. A program may kill the MCP server without warning, so a second process waits for that and cleans up.
+- T3 Code runs agents in their own user namespace, where `ss` cannot name processes outside it. `agent-chrome stop` therefore finds a browser by its command line.
 - `agent-chrome list` asks every recorded instance whether it runs, which takes about 6 ms each. Records of stopped temporary instances pile up after a crash or restart; `agent-chrome gc` removes them.
 
 ## worktree-dev

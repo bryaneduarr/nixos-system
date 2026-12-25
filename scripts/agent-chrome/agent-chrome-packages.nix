@@ -8,6 +8,7 @@
   jq,
   lib,
   nodejs,
+  procps,
   rsync,
   stdenvNoCC,
   util-linux,
@@ -55,6 +56,7 @@ let
       findutils
       iproute2
       jq
+      procps
       rsync
       util-linux
     ];

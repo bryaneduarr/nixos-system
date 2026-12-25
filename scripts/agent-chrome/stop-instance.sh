@@ -22,7 +22,7 @@ stop_one_instance() {
   local name="$1" purge="$2" port process_id
   [[ -s "$(instance_port_file "$name")" ]] || return 0
   port="$(recorded_port "$name")"
-  process_id="$(listening_process_id "$port")"
+  process_id="$(browser_process_id "$name" "$port")"
   if [[ -n "$process_id" ]]; then
     terminate_process "$process_id"
     notify "stopped '$name' (port $port)"
