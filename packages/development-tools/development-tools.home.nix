@@ -30,7 +30,6 @@ in
       clang-tools
       cmake
       difftastic
-      docker
       gcc
       gdb
       gh
