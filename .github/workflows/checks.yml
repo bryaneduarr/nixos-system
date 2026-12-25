@@ -24,11 +24,13 @@ jobs:
         include:
           - name: x86_64
             runner: ubuntu-24.04
-            checks: ""
           - name: aarch64
             runner: ubuntu-24.04-arm
-            checks: flake
     steps:
       - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
-      - run: bash scripts/verify/verify.sh ${{ matrix.checks }}
+      - name: Build and run the flake checks
+        run: nix flake check --print-build-logs
+      - name: Run every check
+        if: matrix.name == 'x86_64'
+        run: bash scripts/verify/verify.sh

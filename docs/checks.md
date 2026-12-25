@@ -29,6 +29,7 @@ This runs every check of the repository, several at a time, and prints the time 
 
 `.github/workflows/checks.yml` runs `verify.sh` on a fresh x86_64 machine for each push to `main` and each pull request. On an aarch64 machine it runs `nix flake check`, because the other tests read the x86_64 desktop.
 
+- The flake checks run first, outside `verify.sh`. A fresh machine compiles Herdr, because no public cache has our patched version, and that takes longer than the 5 minutes `verify.sh` gives a check.
 - It costs nothing. GitHub does not count minutes on its standard machines for public repositories. If the repository becomes private, a monthly limit applies.
 - It stores nothing: no artifacts, no packages and no cache. The 500 MB limit of GitHub counts only artifacts and packages.
 - A new push stops the run of the previous one, so only the latest version is checked.
