@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
-import { isUnknownArray, readObjectValue } from "../../values/value-state.ts";
+import { hasErrorCode } from "../../values/error-codes.ts";
+import { isUnknownArray } from "../../values/value-state.ts";
 import type { SessionRegistry } from "../registry/session-registry.ts";
 import type { LiveSession } from "../registry/session-row.ts";
-import { hasErrorCode, PI_MANAGED_SESSION_VARIABLE, PI_SESSION_REGISTRY_VARIABLE } from "../session-environment.ts";
+import { PI_MANAGED_SESSION_VARIABLE, PI_SESSION_REGISTRY_VARIABLE } from "../session-environment.ts";
 import {
   AGENT_LAUNCH_PENDING_CODE,
   AGENT_START_TIMEOUT_MS,
@@ -27,6 +28,7 @@ import {
   PANE_ID_PATTERN,
   PANE_MIN_SPLIT_RATIO,
   PI_AGENT_NAME,
+  readObjectValue,
   SESSION_REGISTRATION_POLL_MS,
   SESSION_REGISTRATION_TIMEOUT_MS,
   TAB_ID_PATTERN,

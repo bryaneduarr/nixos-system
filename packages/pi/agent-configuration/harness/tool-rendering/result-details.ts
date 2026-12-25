@@ -8,6 +8,7 @@ import {
   RUN_TOOL_NAME,
   SEARCH_TOOL_NAME,
 } from "../tools/harness-tools.ts";
+import { SEARCH_STRATEGY_LABEL } from "../tools/search/search-result.ts";
 import { firstLine, oneLine } from "../values/text-lines.ts";
 
 export const PRESENTATION_RUNNING_LABEL = "Running...";
@@ -29,7 +30,7 @@ const SEARCH_SECTION_TITLES: ReadonlySet<string> = new Set([
 
 function isSearchMetadataLine(line: string): boolean {
   const isEmpty = line === "";
-  const isSearchHeader = line.startsWith("search ");
+  const isSearchHeader = line.startsWith("search ") || line.startsWith(SEARCH_STRATEGY_LABEL);
   const isSectionTitle = SEARCH_SECTION_TITLES.has(line);
   const isAdditionalNote = line.startsWith("Additional ");
   const isFullOutputNote = line.startsWith("Full output:");
@@ -66,8 +67,8 @@ function runDetail(text: string): string {
   const parts: string[] = [exit ? `exit ${exit[1]}` : DONE_DETAIL_LABEL];
   const tsErrors = /TypeScript errors: (\d+)/.exec(text);
   if (tsErrors) parts.push(`TypeScript ${tsErrors[1]} errors`);
-  if (/\btimed out\b/.test(text)) parts.push("timed out");
-  else if (/\bterminated\b/.test(text)) parts.push("terminated");
+  const ending = /^exit:.*\r?\n(timed out|terminated)(?:\r?\n|$)/.exec(text);
+  if (ending !== null && ending[1] !== undefined) parts.push(ending[1]);
   return parts.join(", ");
 }
 
@@ -90,7 +91,7 @@ function readDetail(text: string): string {
 
 function searchDetail(text: string): string {
   const header = /^search ".*" \(([^)]+)\)/.exec(firstLine(text));
-  if (/No (?:matches|files|structural)/.test(text)) return "0 matches";
+  if (/^No (?:matches|files|structural)/.test(text)) return "0 matches";
   const count = countSearchEntries(text);
   const headerKind = header === null ? undefined : header[1];
   const kind = headerKind !== undefined && !headerKind.includes("fallback") ? ` (${headerKind})` : "";

@@ -1,5 +1,6 @@
 import { type Static, Type } from "typebox";
 import type { BackendToolExecutor } from "../backend-tools.ts";
+import { normalizeToolPath } from "../tool-paths.ts";
 import type { ToolCancellation } from "../tool-process.ts";
 import type { GitHistoryRequest } from "./search-repo.ts";
 
@@ -88,7 +89,7 @@ export function toSearchRequest(parameters: SearchParameters, environment: Searc
     cwd,
     query: parameters.query,
     kind: parameters.kind ?? DEFAULT_SEARCH_KIND,
-    scope: parameters.path ? { kind: "path", path: parameters.path } : { kind: "workspace" },
+    scope: parameters.path ? { kind: "path", path: normalizeToolPath(parameters.path) } : { kind: "workspace" },
     limit: parameters.limit ?? DEFAULT_SEARCH_LIMIT,
     cancellation,
     backend,

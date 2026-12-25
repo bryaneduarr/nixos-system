@@ -15,14 +15,13 @@
     "@ff-labs/pi-fff": "0.12.1",
     "@juvio15/pi-ast-grep": "0.4.2",
     "knip": "6.58.0",
-    "pi-claude-bridge": "0.9.3",
+    "pi-claude-bridge": "0.13.4",
     "pi-lsp-adapter": "0.2.1",
-    "pi-mcp-adapter": "7.0.1",
     "pi-powerline-footer": "0.22.0",
     "pi-tree-sitter": "0.2.8",
     "pi-web-access": "0.49.0"
   },
   "devDependencies": {
-    "@types/bun": "1.4.3"
+    "@types/bun": "1.5.0"
   }
 }

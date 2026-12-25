@@ -39,7 +39,7 @@ const SessionContextSchema = Type.Union([
 
 const SessionStatusSchema = Type.Union([Type.Literal("working"), Type.Literal("draft"), Type.Literal("idle")]);
 
-export const SessionRowSchema = Type.Object({
+const SessionRowSchema = Type.Object({
   identity: Type.String({ pattern: SESSION_IDENTITY_PATTERN.source }),
   pid: Type.Integer({ minimum: 1 }),
   processStart: Type.String(),
@@ -93,27 +93,28 @@ async function isRunningProcess(row: LiveSession): Promise<boolean> {
   }
 }
 
-export async function listLiveSessions(directory: string, now: number): Promise<LiveSession[]> {
+export async function readRunningSessions(directory: string): Promise<LiveSession[]> {
   await prepareRegistryDirectory(directory);
-  const liveSessions: LiveSession[] = [];
+  const runningSessions: LiveSession[] = [];
   for (const file of await readdir(directory)) {
     if (!LIVE_SESSION_FILE_PATTERN.test(file)) continue;
     try {
       const parsed = parseSessionRow(JSON.parse(await readFile(join(directory, file), "utf8")));
       if (!parsed.valid || `${parsed.row.identity}${LIVE_SESSION_SUFFIX}` !== file) continue;
       const row = parsed.row;
-      if (now - row.updatedAt > SESSION_STALE_MS) {
-        await removeSessionRow(directory, row.identity, false);
-        continue;
-      }
       if (!(await isRunningProcess(row))) {
         await removeSessionRow(directory, row.identity, false);
         continue;
       }
-      liveSessions.push(row);
+      runningSessions.push(row);
     } catch {}
   }
-  return liveSessions.sort((a, b) => a.cwd.localeCompare(b.cwd) || a.name.localeCompare(b.name));
+  return runningSessions.sort((a, b) => a.cwd.localeCompare(b.cwd) || a.name.localeCompare(b.name));
+}
+
+export async function listLiveSessions(directory: string, now: number): Promise<LiveSession[]> {
+  const runningSessions = await readRunningSessions(directory);
+  return runningSessions.filter((row) => now - row.updatedAt <= SESSION_STALE_MS);
 }
 
 export function sessionStatus(working: boolean, editor: string): SessionStatus {

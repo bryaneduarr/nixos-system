@@ -1,9 +1,6 @@
 import { expect, test } from "bun:test";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { createBackendExecutor } from "./backend-tools.test-double.ts";
 import { callBackendTool } from "./backend-tools.ts";
-import { expandHome } from "./tool-paths.ts";
 import { toTextToolResult } from "./tool-result.ts";
 
 test("returns the text of a backend answer", async () => {
@@ -29,16 +26,6 @@ test("keeps a clean diagnostics report as an answer", async () => {
     found: true,
     text: "No LSP diagnostics for /tmp/a.ts.",
   });
-});
-
-test("expands the home alias and prefix", () => {
-  expect(expandHome("~")).toBe(homedir());
-  expect(expandHome("~/work")).toBe(join(homedir(), "work"));
-});
-
-test("keeps other paths unchanged", () => {
-  expect(expandHome("/tmp/work")).toBe("/tmp/work");
-  expect(expandHome("work/~")).toBe("work/~");
 });
 
 test("wraps text in a single text block with empty details", () => {

@@ -26,7 +26,7 @@ These apply to the Pi harness and every Bun tool.
 - Import from the file that owns the code, with a relative path and the `.ts` extension. No files that only re-export.
 - Use `node:` for built-in modules, and never a deprecated API.
 - Pass small interfaces so tests can use plain objects. A fake that must be cast lives in `<subject>.test-double.ts`.
-- Each Pi extension has a `<name>.extension.ts` entry and a `package.json` that points to it. Patches of upstream packages are `<target>.patch.ts`.
+- Each Pi extension has a `<name>.extension.ts` entry. One with several files has its own folder and a `package.json` that points to the entry. Patches of upstream packages are `<target>.patch.ts`.
 
 ## Before finishing
 

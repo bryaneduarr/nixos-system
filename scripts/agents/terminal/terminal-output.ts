@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { ANSI_ESCAPE, measureVisibleLength } from "../cards/card-text.ts";
+import { MIN_CARD_WIDTH } from "../cards/usage-cards.ts";
 
 export const HIDE_CURSOR_SEQUENCE = `${ANSI_ESCAPE}[?25l`;
 export const SHOW_CURSOR_SEQUENCE = `${ANSI_ESCAPE}[?25h`;
@@ -10,7 +11,6 @@ const ERASE_BELOW_SEQUENCE = `${ANSI_ESCAPE}[0J`;
 const SPINNER_FRAMES = "\u280b\u2819\u2839\u2838\u283c\u2834\u2826\u2827\u2807\u280f";
 const SPINNER_INTERVAL_MILLISECONDS = 80;
 
-const TERMINAL_MIN_WIDTH = 40;
 const TERMINAL_MAX_WIDTH = 100;
 const DEFAULT_CARD_WIDTH = 80;
 
@@ -31,7 +31,7 @@ export interface TerminalSettings {
 function readCardWidth(stdout: TerminalStream): number {
   const parsedColumns = terminalColumnsSchema.safeParse(stdout.columns);
   if (!stdout.isTTY || !parsedColumns.success) return DEFAULT_CARD_WIDTH;
-  return Math.min(Math.max(parsedColumns.data, TERMINAL_MIN_WIDTH), TERMINAL_MAX_WIDTH);
+  return Math.min(Math.max(parsedColumns.data, MIN_CARD_WIDTH), TERMINAL_MAX_WIDTH);
 }
 
 export function readTerminalSettings(environment: typeof process.env, stdout: TerminalStream): TerminalSettings {
@@ -40,9 +40,10 @@ export function readTerminalSettings(environment: typeof process.env, stdout: Te
 }
 
 export function countPhysicalRows(frame: string, columns: number): number {
+  const wrapWidth = terminalColumnsSchema.catch(DEFAULT_CARD_WIDTH).parse(columns);
   const terminatedLines = frame.split("\n").slice(0, -1);
   return terminatedLines.reduce(
-    (rowCount, line) => rowCount + Math.max(1, Math.ceil(measureVisibleLength(line) / columns)),
+    (rowCount, line) => rowCount + Math.max(1, Math.ceil(measureVisibleLength(line) / wrapWidth)),
     0,
   );
 }

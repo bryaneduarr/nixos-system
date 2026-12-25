@@ -27,5 +27,8 @@ export function replaceOnce(path: string, before: string, after: string): void {
   if (first < 0 || duplicate >= 0) {
     throw new Error(`Expected exactly one match for the patch target in ${path}`);
   }
-  writeFileSync(path, source.replace(before, after));
+  writeFileSync(
+    path,
+    source.replace(before, () => after),
+  );
 }

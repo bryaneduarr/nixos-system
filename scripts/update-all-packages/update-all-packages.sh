@@ -4,7 +4,6 @@ set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_directory/../.." && pwd)"
-flake_ref="path:$repo_root"
 unused_variants_filter="$repo_root/packages/bun/unused-variants.jq"
 
 source "$script_directory/../system-target/select-target.sh"
@@ -26,6 +25,26 @@ source "$script_directory/apply-updates/background-tools.sh"
 source "$script_directory/apply-updates/update-checkout.sh"
 source "$repo_root/packages/bun/install-global-packages.sh"
 
+read_packages() {
+  step_log_start=0
+  set +e
+  (
+    set -e
+    if (($# > 0)); then
+      select_installed_packages "$@" 3>&2 2>>"$log_file"
+    fi
+    find_updates 2>>"$log_file"
+  )
+  step_status=$?
+  set -e
+  if [[ -e "$run_directory/unknown-names" ]]; then
+    exit "$step_status"
+  fi
+  if ((step_status != 0)); then
+    finish_failed_run "$(explain_failure)" "Nothing was changed."
+  fi
+}
+
 update_everything() {
   ask_for_sudo
   print_heading Updating "$rebuild_target"
@@ -37,8 +56,7 @@ update_everything() {
 
 update_selected() {
   local pins
-  select_installed_packages "$@" 3>&2 2>>"$log_file"
-  find_updates 2>>"$log_file"
+  read_packages "$@"
   sed -i 's/\theld$/\tnewer/' "$run_directory/packages"
   pins="$(newer_groups "${checkout_groups[@]}")"
   if [[ -n "$pins" ]]; then
@@ -66,7 +84,7 @@ done
 is_full_run=false
 if [[ "${1:-}" == --list ]]; then
   start_run
-  find_updates 2>>"$log_file"
+  read_packages
   print_packages
   exit
 fi

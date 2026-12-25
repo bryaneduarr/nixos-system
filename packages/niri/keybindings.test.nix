@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   inherit (flake.inputs.nixpkgs) lib;
   config = flake.nixosConfigurations.nixos.config;
   configuredNiri = config.programs.niri.package;

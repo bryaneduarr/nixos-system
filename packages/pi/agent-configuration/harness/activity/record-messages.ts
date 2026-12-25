@@ -1,4 +1,5 @@
-import { turnUsageLabel } from "../inspector/activity-labels.ts";
+import { formatTokens } from "../values/format-measures.ts";
+import { DOT_SEPARATOR } from "../values/text-lines.ts";
 import { activityStore } from "./activity-store.ts";
 import { countMessageEntries, readUserMessageText } from "./parsing/assistant-content.ts";
 import type { SubagentUsage, ToolActivityUsage } from "./parsing/subagent-metadata.ts";
@@ -62,6 +63,15 @@ function recordReply(input: RecordTurnPartInput, text: string): void {
   const { id, cwd, startedAt, endedAt } = input;
   activityStore.begin({ id, toolName: REPLY_ACTIVITY_NAME, args: {}, cwd, startedAt });
   activityStore.finish(id, { ...NO_TOOL_RESULT_FIELDS, text, status: "success", endedAt });
+}
+
+function turnUsageLabel(usage: SubagentUsage): string {
+  return [
+    `in ${formatTokens(usage.inputTokens)}`,
+    `out ${formatTokens(usage.outputTokens)}`,
+    `cache read ${formatTokens(usage.cacheReadTokens)}`,
+    `cache write ${formatTokens(usage.cacheWriteTokens)}`,
+  ].join(DOT_SEPARATOR);
 }
 
 export function recordTokens(input: RecordTurnPartInput, usage: SubagentUsage): void {

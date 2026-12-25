@@ -1,10 +1,9 @@
 readonly STOP_POLL_ATTEMPTS=50
 readonly STOP_POLL_INTERVAL=0.1
-readonly WATCH_POLL_INTERVAL=3
 
 terminate_process() {
   local process_id="$1" attempt
-  kill -TERM "$process_id"
+  kill -TERM "$process_id" 2>/dev/null || return 0
   for ((attempt = 0; attempt < STOP_POLL_ATTEMPTS; attempt++)); do
     if ! kill -0 "$process_id" 2>/dev/null; then
       return
@@ -14,15 +13,16 @@ terminate_process() {
   kill -KILL "$process_id"
 }
 
-remove_ephemeral_state() {
-  rm -rf "${EPHEMERAL_DIR:?}/$1" "$STATE_DIR/$1".{port,ephemeral,log}
-}
-
 stop_one_instance() {
   local name="$1" purge="$2" port process_id
+  if is_ephemeral_unit_active "$name"; then
+    stop_ephemeral_unit "$name"
+    notify "stopped '$name'"
+    return
+  fi
   [[ -s "$(instance_port_file "$name")" ]] || return 0
   port="$(recorded_port "$name")"
-  process_id="$(listening_process_id "$port")"
+  process_id="$(browser_process_id "$name" "$port")"
   if [[ -n "$process_id" ]]; then
     terminate_process "$process_id"
     notify "stopped '$name' (port $port)"
@@ -54,23 +54,4 @@ stop_instances() {
   for target in "${targets[@]}"; do
     stop_one_instance "$target" "$purge"
   done
-}
-
-stop_when_process_exits() {
-  local watched_process_id="$1" name
-  name="$(resolve_instance_name "$2")"
-  while kill -0 "$watched_process_id" 2>/dev/null; do
-    sleep "$WATCH_POLL_INTERVAL"
-  done
-  stop_one_instance "$name" false
-}
-
-remove_dead_ephemeral_instances() {
-  local name
-  while read -r name; do
-    if is_ephemeral_instance "$name" && ! is_responding "$(recorded_port "$name")"; then
-      remove_ephemeral_state "$name"
-      notify "removed dead ephemeral '$name'"
-    fi
-  done < <(list_instance_names)
 }

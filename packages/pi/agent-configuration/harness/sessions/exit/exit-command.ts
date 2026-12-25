@@ -1,6 +1,5 @@
 import type { KeyId } from "@earendil-works/pi-tui";
 import { TUI_MODE } from "../../split-view/terminal-keys.ts";
-import { EXIT_COMMAND_DESCRIPTION, EXIT_COMMAND_NAME, EXIT_SHORTCUT } from "../cleanup/cleanup-target.ts";
 import { launchCleanupWorker } from "../cleanup/schedule-cleanup.ts";
 import { scopedHerdr } from "../herdr/herdr-command.ts";
 import { HERDR_ENVIRONMENT_VARIABLE } from "../session-environment.ts";
@@ -16,6 +15,10 @@ import {
   scheduleHerdrExit,
   type UnscheduledCleanup,
 } from "./exit-state.ts";
+
+const EXIT_COMMAND_NAME = "exit";
+const EXIT_COMMAND_DESCRIPTION = "Exit Pi and safely close its Herdr pane";
+const EXIT_SHORTCUT = "ctrl+alt+q";
 
 export const defaultExitDependencies: ExitDependencies = {
   command: scopedHerdr,

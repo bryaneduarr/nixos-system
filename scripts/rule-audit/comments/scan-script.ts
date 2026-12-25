@@ -1,6 +1,8 @@
 import { createScanRecord, findEnd, findLineEnd, type ScannedSource, skipEscapedText } from "./scanned-source.ts";
 
-const REGEX_CAN_FOLLOW = /(^|[=([{,;:!&|?+\-*%~^<>}]|\b(return|typeof|case|in|of|do|else|void|throw|yield|await))\s*$/;
+const REGEX_CAN_FOLLOW =
+  /(^|[=([{,;:!&|?*%~^<>}]|(?<!\+)\+|(?<!-)-|\b(return|typeof|case|in|of|do|else|void|throw|yield|await))\s*$/;
+const CONDITION_CAN_FOLLOW = /(?<![.\w$])(if|while|for|with|for\s+await)\s*$/;
 const LOOK_BEHIND = 40;
 
 function skipRegex(text: string, start: number): number {
@@ -19,6 +21,7 @@ function skipRegex(text: string, start: number): number {
 export function scanScript(text: string): ScannedSource {
   const record = createScanRecord(text);
   let codeBefore = "";
+  const conditionParentheses: boolean[] = [];
 
   const readTemplate = (start: number): number => {
     let index = start + 1;
@@ -44,13 +47,19 @@ export function scanScript(text: string): ScannedSource {
     return end;
   };
 
+  const rememberCode = (character: string): void => {
+    if (character === "(") conditionParentheses.push(CONDITION_CAN_FOLLOW.test(codeBefore));
+    const endsCondition = character === ")" && conditionParentheses.pop() === true;
+    codeBefore = endsCondition ? ";" : (codeBefore + character).slice(-LOOK_BEHIND);
+  };
+
   const readCharacter = (index: number): number => {
     const character = text.charAt(index);
     if (text.startsWith("//", index) || text.startsWith("/*", index)) return readComment(index);
     if (character === "`") return readTemplate(index);
     if (character === '"' || character === "'") return readDelimited(index, skipEscapedText(text, index, character));
     if (character === "/" && REGEX_CAN_FOLLOW.test(codeBefore)) return readDelimited(index, skipRegex(text, index));
-    codeBefore = (codeBefore + character).slice(-LOOK_BEHIND);
+    rememberCode(character);
     return index + 1;
   };
 

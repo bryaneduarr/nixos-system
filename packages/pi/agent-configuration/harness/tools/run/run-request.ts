@@ -1,7 +1,7 @@
 import { mkdir, stat } from "node:fs/promises";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
-import { expandHome, resolveToolPath } from "../tool-paths.ts";
+import { resolveToolPath } from "../tool-paths.ts";
 import type { ToolCancellation } from "../tool-process.ts";
 
 const RawRunArgumentsSchema = Type.Object({
@@ -30,8 +30,6 @@ export const RunParamsSchema = Type.Object({
 });
 
 export const DEFAULT_RUN_DIRECTORY = ".";
-export const RUN_HEAD_LINES = 60;
-export const RUN_TAIL_LINES = 20;
 
 export const MISSING_COMMAND_HINT =
   "command not found: this is NixOS, so use `nix shell nixpkgs#<package> -c <command>` instead of apt, pip, or global installs; find the package with `nix search nixpkgs <name>`.";
@@ -134,7 +132,7 @@ async function createDirectory(directory: string): Promise<RunDirectory> {
 }
 
 export async function prepareRunDirectory(sessionDirectory: string, requestedDirectory: string): Promise<RunDirectory> {
-  const directory = resolveToolPath(sessionDirectory, expandHome(requestedDirectory));
+  const directory = resolveToolPath(sessionDirectory, requestedDirectory);
   const entry = await existingEntry(directory);
   if (entry === "directory") return { state: "ready", directory };
   if (entry === "other") return { state: "blocked", directory, reason: "not-a-directory" };

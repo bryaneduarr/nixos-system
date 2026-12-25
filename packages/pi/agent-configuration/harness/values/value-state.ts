@@ -29,18 +29,9 @@ export function toValueState<T>(value: T | undefined): ValueState<T> {
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 export function isUnknownArray(candidate: unknown): candidate is readonly unknown[] {
   return Array.isArray(candidate);
-}
-
-export function isObjectRecord(candidate: unknown): candidate is Record<string, unknown> {
-  return typeof candidate === "object" && candidate !== null && !Array.isArray(candidate);
-}
-
-export function readObjectValue(candidate: unknown): Record<string, unknown> {
-  if (!isObjectRecord(candidate)) throw new Error("Invalid Herdr response");
-  return candidate;
 }

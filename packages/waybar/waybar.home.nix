@@ -119,7 +119,7 @@ in
                 ""
               ];
             };
-            on-click = "pavucontrol";
+            on-click = lib.getExe pkgs.pavucontrol;
           };
 
           tray = {

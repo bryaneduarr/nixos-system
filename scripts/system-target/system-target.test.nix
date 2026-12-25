@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   inherit (flake.inputs.nixpkgs) lib;
 
   scripts = {
@@ -32,8 +32,6 @@ let
     ) "${target} shells must not define ${name}";
     true;
 in
-lib.genAttrs [
-  "nixos"
-  "wsl-x86_64"
-  "wsl-aarch64"
-] (target: lib.mapAttrs (checkCommand target) scripts)
+lib.all (target: lib.all (name: checkCommand target name scripts.${name}) (lib.attrNames scripts)) (
+  lib.attrNames flake.nixosConfigurations
+)

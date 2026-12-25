@@ -27,7 +27,7 @@ local function set_lsp_keymaps(bufnr)
   map("n", "<leader>D", "<cmd>FzfLua diagnostics_document<CR>", "Show buffer diagnostics")
   map("n", "<leader>d", vim.diagnostic.open_float, "Show line diagnostics")
   map("n", "M", vim.lsp.buf.hover, "Show documentation for what is under cursor")
-  map("n", "<leader>rs", ":LspRestart<CR>", "Restart LSP")
+  map("n", "<leader>rs", "<cmd>lsp restart<CR>", "Restart LSP")
   map("n", "<leader>gt", vim.lsp.buf.type_definition, "Go to type definition")
   map("n", "<leader>gr", vim.lsp.buf.references, "List references")
 end

@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../..);
+  flake = import ../../../scripts/verify/checkout-flake.nix;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
   inherit (import ./update-test.nix { inherit pkgs; })
     browserFile
@@ -78,6 +78,32 @@ runCases {
       status = 1;
       running = "old";
       changedFiles = [ "packages/pi/package.json" ];
+    };
+  };
+  unreadable-package-list = {
+    command = [
+      "bash"
+      "-c"
+      "echo broken >flake.lock; bash scripts/update-all-packages/update-all-packages.sh --list"
+    ];
+    expected = unchanged // {
+      status = 5;
+      changedFiles = [ "flake.lock" ];
+      screen = [
+        "error: jq: parse error: Invalid numeric literal at line 2, column 0"
+        fullLog
+        "Nothing was changed."
+      ];
+    };
+  };
+  killed-tool-update = {
+    names = [ "skills" ];
+    env = everythingNewer // {
+      TEST_FAILURE = "killed-tools";
+    };
+    expected = {
+      status = 1;
+      running = "old";
     };
   };
   no-internet = {

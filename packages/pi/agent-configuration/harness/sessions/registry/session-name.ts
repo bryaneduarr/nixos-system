@@ -2,8 +2,9 @@ import { mkdir, readdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { basename, join } from "node:path";
 import { type Static, Type } from "typebox";
 import { Value } from "typebox/value";
+import { EXISTING_FILE_CODE, hasErrorCode } from "../../values/error-codes.ts";
 import {
-  hasErrorCode,
+  HEARTBEAT_INTERVAL_MS,
   isSessionIdentity,
   PROJECT_NAME_MAX_LENGTH,
   PROJECT_NAME_PATTERN,
@@ -12,7 +13,6 @@ import {
   SESSION_IDENTITY_PATTERN,
 } from "../session-environment.ts";
 import {
-  EXISTING_FILE_CODE,
   INVALID_SESSION_IDENTITY_MESSAGE,
   NAME_LOCK_DIRECTORY,
   NAME_LOCK_RETRY_MS,
@@ -24,7 +24,7 @@ import {
   RESERVATION_FILE_PATTERN,
   RESERVATION_SUFFIX,
 } from "./registry-directory.ts";
-import { listLiveSessions } from "./session-row.ts";
+import { readRunningSessions } from "./session-row.ts";
 
 export const NameReservationSchema = Type.Object({
   identity: Type.String({ pattern: SESSION_IDENTITY_PATTERN.source }),
@@ -40,7 +40,7 @@ type NameReservation = Static<typeof NameReservationSchema>;
 async function readNameReservations(
   directory: string,
   now: number,
-  liveIdentities: ReadonlySet<string>,
+  runningIdentities: ReadonlySet<string>,
 ): Promise<NameReservation[]> {
   const reservations: NameReservation[] = [];
   for (const file of await readdir(directory)) {
@@ -52,10 +52,10 @@ async function readNameReservations(
         await rm(path, { force: true });
         continue;
       }
-      const isLive = liveIdentities.has(parsed.identity);
+      const isRunning = runningIdentities.has(parsed.identity);
       const isExpired = now - parsed.updatedAt > RESERVATION_STALE_MS;
       const isReusedProcess = parsed.processStart !== (await processStartIdentity(parsed.pid).catch(() => ""));
-      if (!isLive && (isExpired || isReusedProcess)) {
+      if (!isRunning && (isExpired || isReusedProcess)) {
         await rm(path, { force: true });
         continue;
       }
@@ -73,12 +73,17 @@ function deriveProjectName(cwd: string): string {
   return project.slice(0, PROJECT_NAME_MAX_LENGTH);
 }
 
+function isReservationCurrent(written: NameReservation, current: NameReservation): boolean {
+  const isSameProcess = written.pid === current.pid && written.processStart === current.processStart;
+  return isSameProcess && current.updatedAt - written.updatedAt < HEARTBEAT_INTERVAL_MS;
+}
+
 async function allocateSessionName(directory: string, cwd: string, identity: string): Promise<string> {
   const now = Date.now();
-  const live = await listLiveSessions(directory, now);
-  const reservations = await readNameReservations(directory, now, new Set(live.map((row) => row.identity)));
+  const running = await readRunningSessions(directory);
+  const reservations = await readNameReservations(directory, now, new Set(running.map((row) => row.identity)));
   let order = Math.max(now, ...reservations.map((row) => row.order));
-  for (const row of live) {
+  for (const row of running) {
     if (reservations.some((reservation) => reservation.identity === row.identity)) continue;
     const reservation: NameReservation = {
       identity: row.identity,
@@ -99,9 +104,11 @@ async function allocateSessionName(directory: string, cwd: string, identity: str
   const current: NameReservation = existing
     ? { ...existing, updatedAt: now, pid: process.pid, processStart }
     : { identity, project: deriveProjectName(cwd), order: ++order, updatedAt: now, pid: process.pid, processStart };
-  await writeFile(join(directory, `${identity}${RESERVATION_SUFFIX}`), JSON.stringify(current), {
-    mode: PRIVATE_FILE_MODE,
-  });
+  if (!existing || !isReservationCurrent(existing, current)) {
+    await writeFile(join(directory, `${identity}${RESERVATION_SUFFIX}`), JSON.stringify(current), {
+      mode: PRIVATE_FILE_MODE,
+    });
+  }
   const group = [...others, current].filter((row) => row.project === current.project).sort((a, b) => a.order - b.order);
   const position = group.findIndex((row) => row.identity === identity) + 1;
   return `${current.project}-pi-${position}`;

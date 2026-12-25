@@ -1,57 +1,46 @@
 const TRUNCATED_LINE_MARKER = "[line truncated]";
-export const MAX_TEXT_CHARS = 6000;
-export const MAX_TEXT_LINES = 160;
+export const MAX_PREVIEW_CHARS = 6000;
+export const MAX_PREVIEW_LINES = 160;
+const PREVIEW_HEAD_LINES = 60;
+const PREVIEW_TAIL_LINES = 20;
 const LINE_BREAK_PATTERN = /\r?\n/;
 export const ELLIPSIS = "...";
 export const ACTIVE_MARKER = "\u25c6 ";
 export const INACTIVE_MARKER = "\u25c7 ";
 export const DOT_SEPARATOR = " \u00b7 ";
 
-interface ClampedText {
+interface TextPreview {
   readonly text: string;
-  readonly omittedLines: number;
   readonly truncated: boolean;
-}
-
-interface HeadTailText {
-  readonly text: string;
-  readonly omittedLines: number;
 }
 
 export function splitLines(text: string): string[] {
   return text.split(LINE_BREAK_PATTERN);
 }
 
-export function clampLines(text: string, maxLines: number, maxChars: number): ClampedText {
-  const lines = splitLines(text);
-  const kept = lines.slice(0, maxLines);
-  let clampedText = kept.join("\n");
-  let truncated = lines.length > maxLines;
-  if (clampedText.length > maxChars) {
-    clampedText = clampedText.slice(0, maxChars);
-    truncated = true;
-  }
-  return {
-    text: clampedText,
-    omittedLines: Math.max(0, lines.length - maxLines),
-    truncated,
-  };
-}
-
 export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-export function headTail(text: string, head: number, tail: number): HeadTailText {
+function omitMiddleLines(text: string): string {
   const lines = splitLines(text);
-  if (lines.length <= head + tail) {
-    return { text: lines.join("\n"), omittedLines: 0 };
-  }
-  const omitted = lines.length - head - tail;
-  return {
-    text: [...lines.slice(0, head), `... ${omitted} lines omitted ...`, ...lines.slice(-tail)].join("\n"),
-    omittedLines: omitted,
-  };
+  const omitted = lines.length - PREVIEW_HEAD_LINES - PREVIEW_TAIL_LINES;
+  if (omitted <= 0) return text;
+  const head = lines.slice(0, PREVIEW_HEAD_LINES);
+  const tail = lines.slice(-PREVIEW_TAIL_LINES);
+  return [...head, `... ${omitted} lines omitted ...`, ...tail].join("\n");
+}
+
+function omitMiddleChars(text: string): string {
+  const omitted = text.length - MAX_PREVIEW_CHARS;
+  if (omitted <= 0) return text;
+  const sideChars = MAX_PREVIEW_CHARS / 2;
+  return [text.slice(0, sideChars), `... ${omitted} characters omitted ...`, text.slice(-sideChars)].join("\n");
+}
+
+export function previewText(text: string): TextPreview {
+  const isShort = text.length <= MAX_PREVIEW_CHARS && splitLines(text).length <= MAX_PREVIEW_LINES;
+  return isShort ? { text, truncated: false } : { text: omitMiddleChars(omitMiddleLines(text)), truncated: true };
 }
 
 export function takeLinesWithinBudget(lines: readonly string[], maxChars: number): string[] {

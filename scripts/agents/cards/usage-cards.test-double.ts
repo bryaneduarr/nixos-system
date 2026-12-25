@@ -78,6 +78,4 @@ export function boxCard(lines: readonly string[], innerWidth: number): string {
   ].join("\n");
 }
 
-export const minCardWidth = 40;
-
 export const minInnerWidth = 36;

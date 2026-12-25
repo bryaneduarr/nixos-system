@@ -6,12 +6,12 @@
 }:
 let
   zshCompletions = pkgs.zsh-completions.overrideAttrs {
-    version = "0.36.0-unstable-2026-06-15";
+    version = "0.36.0-unstable-2026-12-25";
     src = pkgs.fetchFromGitHub {
       owner = "zsh-users";
       repo = "zsh-completions";
-      rev = "4b23ecd62a9ad79ddf2ac03c0bd8a7b43266508c";
-      hash = "sha256-9ao6BPipJQwzFvwFK5skvIusfE7tEuuPuPbInOPyq3k=";
+      rev = "bb0a038d1f15020cfe5236e6979cf917bb004791";
+      hash = "sha256-UxEafR2tv7MNp9S7A5u59FsG8ma6t0SCX8tAoyUcfKQ=";
     };
   };
   completionCache = "${config.xdg.cacheHome}/zsh/completions";

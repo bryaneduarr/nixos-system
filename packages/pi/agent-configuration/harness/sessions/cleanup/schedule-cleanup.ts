@@ -1,24 +1,14 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import type { ExtensionContext, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import { type Static, Type } from "typebox";
 import { socketEnvironment } from "../herdr/herdr-command.ts";
-import { type LiveSession, SessionRowSchema } from "../registry/session-row.ts";
-import { ABSOLUTE_PATH_PATTERN, PI_MANAGED_SESSION_VARIABLE, processStartIdentity } from "../session-environment.ts";
-import { ExitTargetSchema } from "./cleanup-target.ts";
+import type { LiveSession } from "../registry/session-row.ts";
+import { PI_MANAGED_SESSION_VARIABLE, processStartIdentity } from "../session-environment.ts";
+import type { ExitTarget } from "./cleanup-target.ts";
 
-const CleanupSocketSchema = Type.Object({
-  socket: Type.String({ pattern: ABSOLUTE_PATH_PATTERN.source }),
-});
-
-const CleanupWorkerPayloadSchema = Type.Union([
-  ExitTargetSchema,
-  Type.Intersect([SessionRowSchema, CleanupSocketSchema]),
-]);
+type CleanupWorkerPayload = ExitTarget | (LiveSession & { readonly socket: string });
 
 export type CleanupCancellation = () => void;
-
-type CleanupWorkerPayload = Static<typeof CleanupWorkerPayloadSchema>;
 
 export interface CleanupContext {
   readonly signal: ExtensionContext["signal"];

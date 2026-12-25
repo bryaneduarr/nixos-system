@@ -19,7 +19,7 @@ let
       iproute2
     ];
     text = lib.concatMapStringsSep "\n" builtins.readFile [
-      ../port-in-use.sh
+      ../port-in-use/port-in-use.sh
       ./worktree-dev.sh
     ];
   };

@@ -63,8 +63,8 @@ is_responding() {
   curl -fsS --max-time 2 "http://127.0.0.1:$1/json/version" >/dev/null 2>&1
 }
 
-listening_process_id() {
-  ss -H -ltnp "sport = :$1" | sed -n '1s/.*pid=\([0-9]*\).*/\1/p'
+browser_process_id() {
+  pgrep --oldest --full -- "--user-data-dir=$(profile_directory "$1") --remote-debugging-port=$2( |\$)" || true
 }
 
 reserved_ports() {

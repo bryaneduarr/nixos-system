@@ -14,17 +14,19 @@ lib.mkIf config.custom.pi.enable {
       "$HOME/.pi/agent/extensions/quiet-tools.ts" \
       "$HOME/.pi/agent/AGENTS.md"; do
       if { [ -e "$path" ] || [ -L "$path" ]; } && [ ! -L "$path" ]; then
-        rm -f "$path"
+        run rm -f "$path"
       fi
     done
 
     if [ -d "$HOME/.pi/agent/npm" ] && [ ! -L "$HOME/.pi/agent/npm" ]; then
-      rm -rf "$HOME/.pi/agent/npm"
+      run rm -rf "$HOME/.pi/agent/npm"
     fi
 
     if [ -e "$HOME/.bun/bin/pi" ] || [ -L "$HOME/.bun/bin/pi" ]; then
-      ${lib.getExe pkgs.bun} remove --global @earendil-works/pi-coding-agent >/dev/null 2>&1 || true
-      rm -f "$HOME/.bun/bin/pi"
+      if ! run --quiet ${lib.getExe pkgs.bun} remove --global @earendil-works/pi-coding-agent; then
+        warnEcho "Bun could not remove its Pi package. Only its command is deleted."
+      fi
+      run rm -f "$HOME/.bun/bin/pi"
     fi
   '';
 }

@@ -6,6 +6,7 @@ import { bodyHeight, type SplitViewFocus } from "../../split-view/split-view-lay
 import { buildDetail } from "../detail/build-detail.ts";
 import { DEFAULT_ARTIFACT } from "../detail/detail-lines.ts";
 import type { InspectorLayoutState } from "../lists/inspector-pages.ts";
+import { rowKey } from "../lists/inspector-rows.ts";
 import { readSubagentToOpen } from "../lists/subagent-table.ts";
 import { type InspectorNavigation, type InspectorPage, PAGE_STEP_CHROME_ROWS } from "./inspector-navigation.ts";
 
@@ -105,10 +106,15 @@ export async function toggleArtifact(navigation: InspectorNavigation): Promise<s
   const lookup = navigation.currentRow();
   if (!lookup.found || !lookup.row.entry.artifactPath.found) return "no saved artifact for this call";
 
+  const { page } = navigation;
+  const openedRow = rowKey(lookup.row);
   const path = lookup.row.entry.artifactPath.path;
   try {
     const absolute = isAbsolute(path) ? path : resolve(lookup.row.entry.cwd, path);
     const content = await readFile(absolute, "utf8");
+    const current = navigation.currentRow();
+    const isStillSelected = navigation.page === page && current.found && rowKey(current.row) === openedRow;
+    if (!isStillSelected) return "selection moved before the artifact loaded";
     navigation.artifact = { kind: "loaded", text: content };
     navigation.detailScroll = 0;
     return `loaded ${path} (${content.length} chars)`;

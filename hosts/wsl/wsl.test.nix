@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../.);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   inspect =
     target: system:
     let
@@ -56,12 +56,6 @@ let
     assert !(h.home.activation ? installBunGlobalPackages);
     assert builtins.match ".*@openai/codex@latest.*" bunGlobalTools.text != null;
     assert builtins.match ".*chrome-devtools-mcp.*" bunGlobalTools.text == null;
-    {
-      inherit system packageNames;
-      derivation = c.system.build.toplevel.drvPath;
-    };
+    true;
 in
-{
-  x86_64 = inspect "wsl-x86_64" "x86_64-linux";
-  aarch64 = inspect "wsl-aarch64" "aarch64-linux";
-}
+inspect "wsl-x86_64" "x86_64-linux" && inspect "wsl-aarch64" "aarch64-linux"

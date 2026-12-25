@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   pkgs = flake.inputs.nixpkgs.legacyPackages.${builtins.currentSystem};
 
   derivation = "/nix/store/00000000000000000000000000000000-nixos-system-nixos-27.05.drv";
@@ -98,8 +98,8 @@ import ./stubbed-script-check.nix {
     other-arguments = rebuild { } [ "--rollback" ] {
       status = 0;
       commands = checkSudo ++ [
-        (words "sudo nixos-rebuild switch --flake path:@repo@#nixos --rollback")
-        (words "nixos-rebuild switch --flake path:@repo@#nixos --rollback")
+        (words "sudo nixos-rebuild switch --flake path:@run@/checkout#nixos --rollback")
+        (words "nixos-rebuild switch --flake path:@run@/checkout#nixos --rollback")
       ];
     };
     native-aarch64 = rebuild { TEST_ARCH = "aarch64"; } [ ] refused;
@@ -107,6 +107,22 @@ import ./stubbed-script-check.nix {
     unsupported-host = rebuild { TEST_HOST = "Darwin"; } [ ] refused;
     unknown-native-hostname = rebuild { TEST_HOSTNAME = "unregistered-machine"; } [ ] refused;
 
+    another-run-is-active = {
+      command = [
+        "bash"
+        "-c"
+        ''
+          mkdir -p ~/.cache/nixos-system
+          exec 9>~/.cache/nixos-system/run.lock
+          flock 9
+          bash ${script} 9>&-
+        ''
+      ];
+      expected = refused // {
+        running = "old";
+        screen = [ "Another nrs or nfu is running. Nothing was changed." ];
+      };
+    };
     build-fails = rebuild { TEST_FAILURE = "build"; } [ ] {
       status = 1;
       running = "old";

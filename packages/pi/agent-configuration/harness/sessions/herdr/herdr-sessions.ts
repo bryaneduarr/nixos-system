@@ -8,7 +8,6 @@ import {
   HERDR_BODY_FLAG,
   HERDR_NOTIFICATION_SHOW,
   HERDR_PANE_CURRENT,
-  HERDR_PANE_RELEASE_AGENT,
   HERDR_PANE_REPORT_AGENT,
   HERDR_PANE_REPORT_AGENT_SESSION,
   HERDR_SEQUENCE_FLAG,
@@ -31,7 +30,6 @@ export interface HerdrSessions {
   readonly current: () => Promise<PaneIdentity>;
   readonly report: (row: LiveSession, source: SessionReportSource) => Promise<void>;
   readonly notifyCompletion: (name: string) => Promise<void>;
-  readonly release: (row: LiveSession) => Promise<void>;
   readonly focus: (row: LiveSession) => Promise<void>;
   readonly name: (location: PaneIdentity, name: string) => Promise<boolean>;
   readonly create: (cwd: string, source: PaneIdentity) => Promise<void>;
@@ -71,18 +69,6 @@ export function createHerdrSessions(
         name,
         HERDR_SOUND_FLAG,
         COMPLETION_NOTIFICATION_SOUND,
-      ]);
-    },
-    release: async (row) => {
-      await command([
-        ...HERDR_PANE_RELEASE_AGENT,
-        row.pane,
-        HERDR_SOURCE_FLAG,
-        PI_HARNESS_SOURCE,
-        HERDR_AGENT_FLAG,
-        PI_AGENT_NAME,
-        HERDR_SEQUENCE_FLAG,
-        nextSequence(),
       ]);
     },
     focus: (row) => focusSession(command, registry, row),

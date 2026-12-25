@@ -40,7 +40,6 @@ describe("createHerdrSessions", () => {
     await herdr.report(row, { kind: "file", path });
     await herdr.report({ ...row, status: "idle" }, { kind: "file", path });
     await herdr.report({ ...row, status: "draft" }, { kind: "identifier" });
-    await herdr.release(row);
 
     const stateReports = commands.filter((args) => args[1] === "report-agent");
     expect(stateReports.map((args) => args[args.indexOf("--state") + 1])).toEqual(["working", "idle", "idle"]);
@@ -48,7 +47,6 @@ describe("createHerdrSessions", () => {
     expect(commands[0]).toContain(path);
     expect(commands[4]).toContain("--agent-session-id");
     expect(commands[4]).toContain(row.sessionId);
-    expect(commands.map((args) => args[1]).at(-1)).toBe("release-agent");
 
     const sequences = commands.map((args) => Number(args[args.indexOf("--seq") + 1]));
     for (const args of commands) {

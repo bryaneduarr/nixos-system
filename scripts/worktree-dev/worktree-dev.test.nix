@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../.);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   target = flake.nixosConfigurations.nixos;
   inherit (target) pkgs;
   home = target.config.home-manager.users.bryaneduarr;
@@ -31,6 +31,28 @@ let
         grep --quiet '^SERVER_URL=http://localhost:' seen.env
         cmp original.env apps/server/.env
         test -L apps/client/node_modules/.bin/next
+
+        kill_the_command() {
+          kill -KILL "$$"
+        }
+        eval "original_$(declare -f bun)"
+        bun() { kill_the_command; }
+        export -f bun kill_the_command
+        "$worktreeDev" || true
+        test -L apps/server/.env
+        rm -r "$TMPDIR"/worktree-dev.*
+        eval "$(declare -f original_bun | sed '1s/original_//')"
+        export -f bun
+        "$worktreeDev" || true
+        cmp original.env apps/server/.env
+        test ! -e apps/server/.env.worktree-original
+
+        mv apps/server/.env shared.env
+        ln -s ../../shared.env apps/server/.env
+        "$worktreeDev" || true
+        test "$(readlink apps/server/.env)" = ../../shared.env
+        cmp original.env shared.env
+
         echo passed >"$out"
       '';
 in

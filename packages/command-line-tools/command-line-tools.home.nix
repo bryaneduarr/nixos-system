@@ -22,7 +22,6 @@ in
       jq
       killall
       ripgrep
-      tailscale
       tree
       unzip
       wget

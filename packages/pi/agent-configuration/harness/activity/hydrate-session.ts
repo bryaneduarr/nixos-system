@@ -16,6 +16,8 @@ import {
 import { ACTIVITY_COMPLETION_ENTRY, activitySummaryState } from "./summary/summary-state.ts";
 import { type AssistantActivitySnapshot, NO_TOOL_RESULT_FIELDS } from "./tool-activity.ts";
 
+const INTERRUPTED_CALL_TEXT = "Pi stopped before this call finished.";
+
 interface CompletionEntryData {
   readonly messageNumber: number;
   readonly completedAt: number;
@@ -122,6 +124,18 @@ function hydrateToolResult(input: HydrateToolResultInput): void {
   activityStore.finish(id, { ...readToolResultFields(message.details), text, status, endedAt: startedAt });
 }
 
+function finishInterruptedCalls(): void {
+  for (const entry of activityStore.all()) {
+    if (entry.status !== "running") continue;
+    activityStore.finish(entry.id, {
+      ...NO_TOOL_RESULT_FIELDS,
+      text: INTERRUPTED_CALL_TEXT,
+      status: "error",
+      endedAt: entry.startedAt,
+    });
+  }
+}
+
 export function hydrateFromSession(ctx: ExtensionContext): void {
   activityStore.clear();
   for (const entry of ctx.sessionManager.getBranch()) {
@@ -136,6 +150,7 @@ export function hydrateFromSession(ctx: ExtensionContext): void {
       hydrateToolResult({ id: message.toolCallId, message, cwd: ctx.cwd, startedAt });
     }
   }
+  finishInterruptedCalls();
 }
 
 function isFinalAnswer(message: unknown): boolean {

@@ -43,6 +43,10 @@ describe("countPhysicalRows", () => {
   test("counts nothing for an empty frame", () => {
     expect(countPhysicalRows("", 80)).toBe(0);
   });
+
+  test("assumes the default width when the terminal reports no columns", () => {
+    expect(countPhysicalRows(`${"a".repeat(81)}\n`, 0)).toBe(2);
+  });
 });
 
 function terminalWithColumns(columns: number) {

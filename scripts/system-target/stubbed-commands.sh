@@ -46,7 +46,12 @@ run_sudo() {
 }
 
 evaluate_system() {
+  local checkout="${1#path:}"
   pause
+  if [[ -e "${checkout%%#*}/private.nix" ]]; then
+    echo "error: a file that Git ignores reached the Nix store" >&2
+    return 1
+  fi
   if [[ "${TEST_FAILURE:-}" == evaluation ]]; then
     {
       echo "error:"
@@ -90,7 +95,7 @@ build_packages() {
 
 run_nix() {
   case "$1 $2" in
-    "path-info --derivation") evaluate_system ;;
+    "path-info --derivation") evaluate_system "${*: -1}" ;;
     "flake update") update_lock "$4" ;;
     "flake prefetch") prefetch_source ;;
     "build --no-link") build_from_copy "${*: -1}" ;;

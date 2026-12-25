@@ -3,6 +3,10 @@ export const RULE_FIXES = {
   "folder-size": "keep at most 10 files directly in a folder; merge files or add a named subfolder",
   "blocked-name": "name it for what it does or owns",
   "name-style": "use descriptive kebab-case",
+  "feature-module":
+    "name it <folder>/<folder>.home.nix or .system.nix directly in its feature folder; the flake loads nothing else",
+  "unused-file": "delete it, or use it where it belongs",
+  python: "write it in Bash, or in TypeScript run by Bun",
   comment: "delete it; move a fact the code cannot show to docs/",
   character: "use text a US International keyboard types; write icons and lines as escapes such as \\u2500",
   "broken-link": "point the link to an existing file or remove it",

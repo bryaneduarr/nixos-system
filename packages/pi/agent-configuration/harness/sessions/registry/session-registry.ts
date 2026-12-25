@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
 import { rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isDeepStrictEqual } from "node:util";
+import { HEARTBEAT_INTERVAL_MS } from "../session-environment.ts";
 import {
   hasSessionHistory,
   LIVE_SESSION_SUFFIX,
@@ -9,6 +11,7 @@ import {
   PRIVATE_FILE_MODE,
   PROJECT_MARKER_SUFFIX,
   prepareRegistryDirectory,
+  pruneSessionHistory,
   TEMPORARY_FILE_SUFFIX,
 } from "./registry-directory.ts";
 import { reserveSessionName } from "./session-name.ts";
@@ -22,28 +25,63 @@ export interface SessionRegistry {
   readonly hasHistory: (identity: string) => Promise<boolean>;
   readonly remove: (identity: string, preserveName: boolean) => Promise<void>;
   readonly list: () => Promise<readonly LiveSession[]>;
+  readonly pruneHistory: () => Promise<void>;
   readonly projects: () => Promise<readonly string[]>;
 }
 
-async function publishSessionRow(directory: string, row: LiveSession): Promise<void> {
-  await prepareRegistryDirectory(directory);
+interface RowPublisher {
+  readonly publish: (row: LiveSession) => Promise<void>;
+  readonly forget: (identity: string) => void;
+}
+
+async function writeSessionRow(directory: string, row: LiveSession): Promise<void> {
   const target = join(directory, `${row.identity}${LIVE_SESSION_SUFFIX}`);
   await writeFile(`${target}${TEMPORARY_FILE_SUFFIX}`, JSON.stringify(row), { mode: PRIVATE_FILE_MODE });
   await rename(`${target}${TEMPORARY_FILE_SUFFIX}`, target);
-  if (row.historyEver) await markSessionUsed(directory, row.identity);
-  const projectKey = createHash("sha256").update(row.cwd).digest("hex");
-  await writeFile(join(directory, `${projectKey}${PROJECT_MARKER_SUFFIX}`), row.cwd, { mode: PRIVATE_FILE_MODE });
+}
+
+async function writeProjectMarker(directory: string, cwd: string): Promise<void> {
+  const projectKey = createHash("sha256").update(cwd).digest("hex");
+  await writeFile(join(directory, `${projectKey}${PROJECT_MARKER_SUFFIX}`), cwd, { mode: PRIVATE_FILE_MODE });
+}
+
+function hasSameContent(written: LiveSession, row: LiveSession): boolean {
+  return isDeepStrictEqual({ ...written, updatedAt: row.updatedAt }, row);
+}
+
+function createRowPublisher(directory: string): RowPublisher {
+  const writtenRows = new Map<string, LiveSession>();
+  return {
+    async publish(row) {
+      const written = writtenRows.get(row.identity);
+      const isHeartbeatDue = !written || row.updatedAt - written.updatedAt >= HEARTBEAT_INTERVAL_MS;
+      if (!isHeartbeatDue && hasSameContent(written, row)) return;
+      await prepareRegistryDirectory(directory);
+      await writeSessionRow(directory, row);
+      if (row.historyEver && !written?.historyEver) await markSessionUsed(directory, row.identity);
+      if (written?.cwd !== row.cwd) await writeProjectMarker(directory, row.cwd);
+      writtenRows.set(row.identity, { ...row });
+    },
+    forget(identity) {
+      writtenRows.delete(identity);
+    },
+  };
 }
 
 export function createSessionRegistry(directory: string): SessionRegistry {
+  const publisher = createRowPublisher(directory);
   return {
     directory,
-    publish: (row) => publishSessionRow(directory, row),
+    publish: publisher.publish,
     instanceName: (cwd, identity) => reserveSessionName(directory, cwd, identity),
     markUsed: (identity) => markSessionUsed(directory, identity),
     hasHistory: (identity) => hasSessionHistory(directory, identity),
-    remove: (identity, preserveName) => removeSessionRow(directory, identity, preserveName),
+    remove: (identity, preserveName) => {
+      publisher.forget(identity);
+      return removeSessionRow(directory, identity, preserveName);
+    },
     list: () => listLiveSessions(directory, Date.now()),
+    pruneHistory: () => pruneSessionHistory(directory),
     projects: () => listProjectDirectories(directory),
   };
 }

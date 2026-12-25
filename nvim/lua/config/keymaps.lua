@@ -14,7 +14,14 @@ map("n", "<C-Right>", ":wincmd l<CR>", { desc = "Move to right pane" })
 map("n", "<C-l>", ":bnext<CR>", { silent = true, desc = "Next buffer" })
 map("n", "<C-h>", ":bprevious<CR>", { silent = true, desc = "Previous buffer" })
 
-map("n", "<S-k>", "ddkP", { silent = true, desc = "Move line up" })
+map("n", "<S-k>", function()
+  local line = vim.fn.line(".")
+  if line == 1 then
+    return "<Esc>"
+  end
+  local reaches_last_line = line + vim.v.count1 > vim.fn.line("$")
+  return reaches_last_line and "ddP" or "ddkP"
+end, { expr = true, silent = true, desc = "Move line up" })
 map("n", "<S-j>", "ddp", { silent = true, desc = "Move line down" })
 map("v", "<S-y>", '"+y', { silent = true, desc = "Copy to system clipboard" })
 

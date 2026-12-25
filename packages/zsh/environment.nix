@@ -13,12 +13,6 @@ lib.mkIf config.custom.zsh.enable {
     sessionPath = [
       "${config.home.homeDirectory}/.bun/bin"
       "${config.home.homeDirectory}/.local/bin"
-      "${config.home.homeDirectory}/knowledge/nixos-system/bin"
     ];
   };
-
-  programs.zsh.initContent = ''
-    export BRAIN_ROOT="$HOME/knowledge/nixos-system"
-    export PATH="$BRAIN_ROOT/bin:$PATH"
-  '';
 }

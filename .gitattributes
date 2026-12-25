@@ -1,1 +1,2 @@
 *.patch -whitespace
+hosts/desktop/hardware-configuration.nix linguist-generated

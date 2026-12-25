@@ -32,7 +32,8 @@ rebuild_without_steps() {
   if [[ "$action" == switch ]]; then
     elevate=(sudo)
   fi
-  "${elevate[@]}" nixos-rebuild "$action" --flake "$flake_ref#$rebuild_target" \
+  copy_checkout_to "$run_directory/checkout"
+  "${elevate[@]}" nixos-rebuild "$action" --flake "path:$run_directory/checkout#$rebuild_target" \
     "${build_limit_args[@]}" "${rebuild_arguments[@]}" 2>&1 | tee -a "$log_file" || status=$?
   if ((status != 0)); then
     exit "$status"
@@ -55,9 +56,19 @@ use_running_system() {
   system_path="$(readlink -f /run/current-system)"
 }
 
+list_checkout_files() {
+  local file
+  git -C "$repo_root" ls-files -z --cached --others --exclude-standard | sort -zu |
+    while IFS= read -rd '' file; do
+      if [[ -e "$repo_root/$file" || -L "$repo_root/$file" ]]; then
+        printf '%s\0' "$file"
+      fi
+    done
+}
+
 copy_checkout_to() {
   mkdir -p "$1"
-  { tar -C "$repo_root" --exclude=./.git --exclude=node_modules -cf - . || (($? == 1)); } | tar -C "$1" -xf -
+  list_checkout_files | { tar -C "$repo_root" --null --files-from=- -cf - || (($? == 1)); } | tar -C "$1" -xf -
 }
 
 read_configuration() {

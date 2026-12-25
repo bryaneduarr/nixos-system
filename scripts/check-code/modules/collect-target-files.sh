@@ -9,6 +9,10 @@ keep_existing_files() {
   done
 }
 
+skip_generated_files() {
+  git check-attr --stdin linguist-generated | sed -n 's/: linguist-generated: unspecified$//p'
+}
+
 collect_changed_files() {
   {
     git diff --name-only HEAD
@@ -17,7 +21,7 @@ collect_changed_files() {
 }
 
 collect_files_in_paths() {
-  git ls-files --cached --others --exclude-standard --full-name -- "$@" | sort -u
+  git ls-files --error-unmatch --cached --others --exclude-standard --full-name -- "$@" | sort -u
 }
 
 select_files_with_extensions() {

@@ -10,8 +10,9 @@ const LAYOUT_SYMBOLS =
 const LAYOUT_LETTERS =
   "\u00c0-\u00c5\u00c6\u00c7\u00c8-\u00cf\u00d0-\u00d6\u00d8-\u00df\u00e0-\u00e5\u00e6\u00e7\u00e8-\u00ef\u00f0-\u00f6\u00f8-\u00ff";
 const UNTYPABLE = new RegExp(`[^\\t\\n\\r\\x20-\\x7e${LAYOUT_SYMBOLS}${LAYOUT_LETTERS}]`, "u");
-const MARKDOWN_LINK = /\]\(([^)\s]+)\)/g;
+const MARKDOWN_LINK = /\]\(([^)\s]+)(?:\s+["'(][^\n]*?["')])?\s*\)/g;
 const EXTERNAL_LINK = /^([a-z][\w+.-]*:|#)|[<>$*]/i;
+const PYTHON_SHEBANG = /^#!.*\b(python|uv run)/;
 const SECRETS: readonly RegExp[] = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
   /\b(gh[pousr]_[A-Za-z0-9]{36}|github_pat_\w{50})/,
@@ -51,17 +52,35 @@ function checkLines({ path, lines }: SourceFile): readonly Finding[] {
   });
 }
 
+function checkLanguage({ path, text }: SourceFile): readonly Finding[] {
+  if (!path.endsWith(".py") && !PYTHON_SHEBANG.test(text)) return [];
+  return [{ path, line: 1, rule: "python", detail: "Python program" }];
+}
+
+function decodeTarget(target: string): string {
+  try {
+    return decodeURI(target);
+  } catch {
+    return target;
+  }
+}
+
 function checkLinks(root: string, { path, codeLines }: SourceFile): readonly Finding[] {
   if (!path.endsWith(".md")) return [];
   return codeLines.flatMap((text, index) =>
     [...text.matchAll(MARKDOWN_LINK)]
-      .map(([, target]) => target)
-      .filter((target) => target !== undefined && !EXTERNAL_LINK.test(target))
-      .filter((target) => !existsSync(join(root, dirname(path), decodeURI(`${target}`.replace(/#.*/, "")))))
+      .flatMap(([, target]) => (target === undefined || EXTERNAL_LINK.test(target) ? [] : [target]))
+      .filter((target) => !existsSync(join(root, dirname(path), decodeTarget(target.replace(/#.*/, "")))))
       .map((target) => ({ path, line: index + 1, rule: "broken-link", detail: `Link to ${target}` })),
   );
 }
 
 export function checkText(root: string, file: SourceFile): readonly Finding[] {
-  return [...checkLength(file), ...checkComments(file), ...checkLines(file), ...checkLinks(root, file)];
+  return [
+    ...checkLength(file),
+    ...checkLanguage(file),
+    ...checkComments(file),
+    ...checkLines(file),
+    ...checkLinks(root, file),
+  ];
 }

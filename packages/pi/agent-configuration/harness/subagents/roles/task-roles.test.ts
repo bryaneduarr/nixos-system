@@ -80,3 +80,13 @@ test("implementation and verification commands use an exact allowlist", async ()
   expect(denied.text).toBe("Blocked: command is not on the approved list.");
   expect(denied.isError).toBe(true);
 });
+
+test("long check output keeps the failures at its end", async () => {
+  const command = "seq 1 5000; echo 2 tests failed; exit 1";
+  const signal = { state: "absent" } as const;
+  const outcome = await runApprovedCommand({ approvedCommands: [command], command, cwd: process.cwd(), signal });
+
+  expect(outcome.exitCode).toBe(1);
+  expect(outcome.text).toContain("2 tests failed\n");
+  expect(outcome.text).toEndWith("[output truncated]");
+});

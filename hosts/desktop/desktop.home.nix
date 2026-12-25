@@ -19,6 +19,7 @@ _: {
     command-line-tools.enable = true;
     development-tools.enable = true;
     engram.enable = true;
+    evidence.enable = true;
     fish.enable = true;
     git.enable = true;
     google-chrome.enable = true;

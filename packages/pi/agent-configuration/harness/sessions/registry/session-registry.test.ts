@@ -3,13 +3,11 @@ import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Value } from "typebox/value";
 import { paneIdentity } from "../herdr/herdr-panes.ts";
+import { createRegistryIn } from "../herdr/herdr-sessions.test-double.ts";
 import { processStartIdentity } from "../session-environment.ts";
-import { createLiveSession } from "./live-session.test-double.ts";
+import { ageReservation, createLiveSession } from "./live-session.test-double.ts";
 import { canonicalDirectory } from "./registry-directory.ts";
-import { NameReservationSchema } from "./session-name.ts";
-import { createSessionRegistry, type SessionRegistry } from "./session-registry.ts";
 import { type LiveSession, parseSessionRow, sessionStatus } from "./session-row.ts";
 
 const temporary = await mkdtemp(join(tmpdir(), "pi-sessions-test-"));
@@ -36,10 +34,6 @@ function temporarySession(overrides: Partial<LiveSession> = {}): LiveSession {
     cleanupSafe: false,
     ...overrides,
   };
-}
-
-function registry(): SessionRegistry {
-  return createSessionRegistry(join(temporary, randomUUID()));
 }
 
 describe("parseSessionRow", () => {
@@ -69,7 +63,7 @@ afterAll(() => rm(temporary, { recursive: true, force: true }));
 
 describe("createSessionRegistry", () => {
   test("history-ever survives removing the live record", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     const row = temporarySession({ historyEver: true });
     await store.publish(row);
     await store.remove(row.identity, false);
@@ -78,7 +72,7 @@ describe("createSessionRegistry", () => {
   });
 
   test("instance names are numbered, stable across reloads, and reserved before startup", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     const first = randomUUID();
     expect(await store.instanceName("/tmp/sample-project", first)).toBe("sample-project-pi-1");
     expect(await store.instanceName("/tmp/sample-project", first)).toBe("sample-project-pi-1");
@@ -95,7 +89,7 @@ describe("createSessionRegistry", () => {
   });
 
   test("closed sessions release numbers and surviving sessions compact to one and two", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     const cwd = "/tmp/sample-project";
     const rows: LiveSession[] = [];
     for (let index = 0; index < 5; index++) {
@@ -115,20 +109,17 @@ describe("createSessionRegistry", () => {
   });
 
   test("old permanent reservations and stale startup reservations do not consume numbers", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     const token = randomUUID();
     await store.instanceName("/tmp/sample-project", token);
-    const path = join(store.directory, `${token}.reservation`);
-    const reservation: unknown = JSON.parse(await readFile(path, "utf8"));
-    if (!Value.Check(NameReservationSchema, reservation)) throw new Error("Reservation fixture is invalid");
-    await writeFile(path, JSON.stringify({ ...reservation, updatedAt: Date.now() - 120_000 }));
+    await ageReservation(store.directory, token);
     await mkdir(join(store.directory, "sample-project-pi-1.instance"));
     await writeFile(join(store.directory, `${randomUUID()}.name`), "sample-project-pi-1");
     expect(await store.instanceName("/tmp/sample-project", randomUUID())).toBe("sample-project-pi-1");
   });
 
   test("existing live records with historical numbers migrate to a dense sequence", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     const first = temporarySession({ cwd: "/tmp/sample-project", name: "sample-project-pi-4" });
     const second = temporarySession({ cwd: first.cwd, name: "sample-project-pi-5" });
     await store.publish(first);
@@ -137,32 +128,30 @@ describe("createSessionRegistry", () => {
     expect(await store.instanceName(second.cwd, second.identity)).toBe("sample-project-pi-2");
   });
 
-  test("stale and PID-reused sessions release their name reservations", async () => {
-    for (const override of [{ updatedAt: Date.now() - 30_000 }, { processStart: "previous-process" }]) {
-      const store = registry();
-      const row = temporarySession({ cwd: "/tmp/sample-project", ...override });
-      row.name = await store.instanceName(row.cwd, row.identity);
-      await store.publish(row);
-      expect(await store.instanceName(row.cwd, randomUUID())).toBe("sample-project-pi-1");
-    }
+  test("a session whose process ended releases its name reservation", async () => {
+    const store = createRegistryIn(temporary);
+    const row = temporarySession({ cwd: "/tmp/sample-project", processStart: "previous-process" });
+    row.name = await store.instanceName(row.cwd, row.identity);
+    await store.publish(row);
+    expect(await store.instanceName(row.cwd, randomUUID())).toBe("sample-project-pi-1");
   });
 
-  test("registry publishes private atomic records, preserves project paths and removes stale rows", async () => {
-    const store = registry();
+  test("registry publishes private atomic records, preserves project paths and removes rows of ended processes", async () => {
+    const store = createRegistryIn(temporary);
     const live = temporarySession();
-    const stale = temporarySession({ updatedAt: Date.now() - 30_000 });
+    const ended = temporarySession({ processStart: "previous-process" });
     await store.publish(live);
-    await store.publish(stale);
+    await store.publish(ended);
     expect((await stat(store.directory)).mode & 0o777).toBe(0o700);
     expect((await stat(join(store.directory, `${live.identity}.json`))).mode & 0o777).toBe(0o600);
     expect(await store.list()).toEqual([expect.objectContaining(live)]);
-    await expect(readFile(join(store.directory, `${stale.identity}.json`))).rejects.toThrow();
+    await expect(readFile(join(store.directory, `${ended.identity}.json`))).rejects.toThrow();
     await store.remove(live.identity, false);
     expect(await store.projects()).toEqual([temporary]);
   });
 
   test("registry rejects reused PID process identities", async () => {
-    const store = registry();
+    const store = createRegistryIn(temporary);
     await store.publish(temporarySession({ processStart: "old-boot:old-start" }));
     expect(await store.list()).toEqual([]);
   });

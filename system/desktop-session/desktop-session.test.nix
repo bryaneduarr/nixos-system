@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../..);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   inherit (flake.inputs.nixpkgs) lib;
   system = flake.nixosConfigurations.nixos;
   appearance = import ./appearance-constants.nix;
@@ -45,10 +45,7 @@ let
     assert !home.xdg.mimeApps.enable;
     assert lib.all (assertion: assertion.assertion) config.assertions;
     assert lib.all (assertion: assertion.assertion) home.assertions;
-    {
-      system = config.system.build.toplevel.drvPath;
-      home = home.home.activationPackage.drvPath;
-    };
+    lib.isStorePath config.system.build.toplevel.drvPath;
 
   appearanceConfig =
     let
@@ -122,7 +119,4 @@ in
 assert appearanceConfig;
 assert rejectsConflictingCompositors;
 assert rejectsInvalidCompositor;
-{
-  hyprland = checkCompositor "hyprland";
-  niri = checkCompositor "niri";
-}
+checkCompositor "hyprland" && checkCompositor "niri"

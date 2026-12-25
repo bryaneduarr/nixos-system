@@ -45,11 +45,10 @@ return {
         desc = "Start treesitter highlighting, indentation, and folding",
         callback = function(args)
           local buf = args.buf
-          if vim.bo[buf].buftype ~= "" or not vim.treesitter.language.get_lang(args.match) then
+          if vim.bo[buf].buftype ~= "" or not pcall(vim.treesitter.start, buf) then
             return
           end
 
-          pcall(vim.treesitter.start, buf)
           vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
 
           local win = vim.fn.bufwinid(buf)

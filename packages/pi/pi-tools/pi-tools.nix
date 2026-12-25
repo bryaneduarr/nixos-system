@@ -9,7 +9,16 @@ buildNpmPackage {
   pname = "declarative-pi-packages";
   version = "0.1.0";
 
-  src = ../.;
+  src = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ../package.json
+      ../package-lock.json
+      ./install-pinned-npm-packages.sh
+      ./patches
+      ../agent-configuration/harness/transcript/pi-hook-keys.ts
+    ];
+  };
 
   nodejs = nodejs_24;
   npmDeps = callPackage ./npm-sources.nix { };

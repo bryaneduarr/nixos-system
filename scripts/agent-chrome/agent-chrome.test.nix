@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../.);
+  flake = import ../../scripts/verify/checkout-flake.nix;
   desktop = flake.nixosConfigurations.nixos.config.home-manager.users.bryaneduarr;
   wsl = flake.nixosConfigurations.wsl-x86_64.config.home-manager.users.bryaneduarr;
   installedPaths = [
@@ -9,10 +9,9 @@ let
     ".claude/skills/agent-chrome/SKILL.md"
   ];
 in
-{
-  desktopEnabled = desktop.custom.agent-chrome.enable;
-  wslDisabled = !wsl.custom.agent-chrome.enable;
-  desktopInstallsEverything = builtins.all (path: desktop.home.file ? ${path}) installedPaths;
-  wslInstallsNothing = !(wsl.home.file ? ".local/bin/agent-chrome");
-  registersMcpServers = desktop.home.activation ? registerAgentChromeMcpServers;
-}
+assert desktop.custom.agent-chrome.enable;
+assert !wsl.custom.agent-chrome.enable;
+assert builtins.all (path: desktop.home.file ? ${path}) installedPaths;
+assert !(wsl.home.file ? ".local/bin/agent-chrome");
+assert desktop.home.activation ? registerAgentChromeMcpServers;
+true

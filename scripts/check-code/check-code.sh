@@ -1,12 +1,12 @@
 if (($# > 0)); then
-  mapfile -t requested_files < <(collect_files_in_paths "$@")
+  requested_files="$(collect_files_in_paths "$@")"
 else
-  mapfile -t requested_files < <(collect_changed_files)
+  requested_files="$(collect_changed_files)"
 fi
 
 repository_root=$(git rev-parse --show-toplevel)
 cd "$repository_root" || exit 1
-mapfile -t target_files < <(printf '%s\n' "${requested_files[@]}" | keep_existing_files)
+mapfile -t target_files < <(keep_existing_files <<<"$requested_files" | skip_generated_files)
 
 if ((${#target_files[@]} == 0)); then
   printf 'No files to check.\n'

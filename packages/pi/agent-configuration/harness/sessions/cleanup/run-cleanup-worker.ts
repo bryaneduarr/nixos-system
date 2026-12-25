@@ -51,5 +51,5 @@ async function runCleanupWorker(payloadText: string): Promise<void> {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv[2]) {
-  runCleanupWorker(process.argv[2]).catch(() => {});
+  await runCleanupWorker(process.argv[2]);
 }

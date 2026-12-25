@@ -16,9 +16,9 @@ export const EXEMPTIONS: readonly Exemption[] = [
     reason: "Written by package managers and update commands.",
   },
   {
-    paths: "{nvim/lua/matugen_colors.lua,hosts/desktop/hardware-configuration.nix,packages/zsh/.p10k.zsh}",
+    paths: "{hosts/desktop/hardware-configuration.nix,packages/zsh/.p10k.zsh}",
     rules: EVERYTHING_IN_A_GENERATED_FILE,
-    reason: "Written by matugen, nixos-generate-config and the p10k wizard, which overwrite edits.",
+    reason: "Written by nixos-generate-config and the p10k wizard, which overwrite edits.",
   },
   {
     paths: "**/*.patch",
@@ -35,5 +35,11 @@ export const EXEMPTIONS: readonly Exemption[] = [
     rules: ["positional-parameters"],
     detail: /\btheme\b.*\bdone\b/,
     reason: "Pi calls a custom UI factory with four positional arguments.",
+  },
+  {
+    paths: "packages/pi/**/*.ts",
+    rules: ["positional-parameters"],
+    detail: /\(result, options, theme, context\)/,
+    reason: "Pi calls renderResult with four positional arguments.",
   },
 ];

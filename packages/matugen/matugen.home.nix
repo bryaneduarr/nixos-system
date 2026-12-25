@@ -23,12 +23,6 @@ let
         input_path = "~/.config/matugen/templates/zsh-syntax-highlighting.zsh";
         output_path = "~/.config/zsh/matugen-colors.zsh";
       };
-
-      nvim = {
-        input_path = "~/.config/matugen/templates/nvim-colors.lua";
-        output_path = "~/.config/nvim/lua/matugen_colors.lua";
-        post_hook = "pkill -USR1 nvim || true";
-      };
     };
   };
 in
@@ -77,27 +71,6 @@ in
 
         active_border_color     {{colors.primary.default.hex}}
         inactive_border_color   {{colors.surface_variant.default.hex}}
-      '';
-
-      "matugen/templates/nvim-colors.lua".text = ''
-        return {
-          colors = {
-            primary = "{{colors.primary.default.hex}}",
-            on_primary = "{{colors.on_primary.default.hex}}",
-            secondary = "{{colors.secondary.default.hex}}",
-            on_secondary = "{{colors.on_secondary.default.hex}}",
-            tertiary = "{{colors.tertiary.default.hex}}",
-            on_tertiary = "{{colors.on_tertiary.default.hex}}",
-            surface = "{{colors.surface.default.hex}}",
-            on_surface = "{{colors.on_surface.default.hex}}",
-            surface_variant = "{{colors.surface_variant.default.hex}}",
-            on_surface_variant = "{{colors.on_surface_variant.default.hex}}",
-            outline = "{{colors.outline.default.hex}}",
-            error = "{{colors.error.default.hex}}",
-            background = "{{colors.background.default.hex}}",
-            on_background = "{{colors.on_background.default.hex}}",
-          },
-        }
       '';
 
       "matugen/templates/zsh-syntax-highlighting.zsh".text = ''

@@ -1,4 +1,3 @@
-import { writeFile } from "node:fs/promises";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { TASK_TOOL_NAME } from "../subagents/roles/task-roles.ts";
 import { BACKEND_TOOLS } from "./backend-tools.ts";
@@ -44,27 +43,11 @@ export function isHarnessTool(name: string): name is HarnessTool {
   return HARNESS_TOOL_NAMES.has(name);
 }
 
-async function writeStatusFile(pi: ExtensionAPI): Promise<void> {
-  const target = process.env.PI_HARNESS_STATUS_FILE;
-  if (!target) return;
-  const statusPayload = {
-    active: pi.getActiveTools(),
-    all: pi.getAllTools().map((tool) => tool.name),
-    harness: [...HARNESS_TOOLS],
-  };
-  try {
-    await writeFile(target, JSON.stringify(statusPayload, null, 2), "utf8");
-  } catch {
-    return;
-  }
-}
-
 export function registerHarnessStatusCommand(pi: ExtensionAPI): void {
   pi.registerCommand(HARNESS_STATUS_COMMAND_NAME, {
     description: HARNESS_STATUS_DESCRIPTION,
     handler: async (_args, ctx) => {
       enforceActiveTools(pi);
-      await writeStatusFile(pi);
       const registeredToolNames = pi.getAllTools().map((tool) => tool.name);
       ctx.ui.notify(formatHarnessStatus(pi.getActiveTools(), registeredToolNames), "info");
     },
@@ -74,7 +57,6 @@ export function registerHarnessStatusCommand(pi: ExtensionAPI): void {
 export function installToolEvents(pi: ExtensionAPI): void {
   pi.on("session_start", async () => {
     enforceActiveTools(pi);
-    await writeStatusFile(pi);
   });
 
   pi.on("resources_discover", async () => {

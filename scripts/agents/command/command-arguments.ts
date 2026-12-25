@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { PROVIDER_ORDER, type ProviderId } from "../providers/provider-usage.ts";
+import { QUIT_KEY } from "../terminal/quit-listener.ts";
+import { REFRESH_SECONDS } from "../terminal/watch-usage.ts";
 
 export const HELP_FLAG = "--help";
 export const SHORT_HELP_FLAG = "-h";
@@ -140,7 +142,10 @@ export function buildHelpText(): string {
     "Options:",
     formatOptionLine(USAGE_FLAG, "Show usage limits for the selected providers."),
     formatOptionLine(JSON_FLAG, `Print usage as JSON. Cannot be combined with ${WATCH_FLAG}.`),
-    formatOptionLine(WATCH_FLAG, "Refresh usage every 60 seconds. Press q or Ctrl-C to quit."),
+    formatOptionLine(
+      WATCH_FLAG,
+      `Refresh usage every ${REFRESH_SECONDS} seconds. Press ${QUIT_KEY} or Ctrl-C to quit.`,
+    ),
     formatOptionLine(`${PROVIDER_FLAG} <names>`, `Comma-separated providers to show, such as ${EXAMPLE_PROVIDERS}.`),
     formatOptionLine(`${HELP_FLAG}, ${SHORT_HELP_FLAG}`, "Show this help."),
     "",

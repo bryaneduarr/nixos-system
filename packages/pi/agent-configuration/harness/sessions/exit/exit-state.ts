@@ -1,13 +1,7 @@
 import { realpath } from "node:fs/promises";
 import type { ExtensionContext, ExtensionUIContext } from "@earendil-works/pi-coding-agent";
-import { isObjectRecord, isUnknownArray } from "../../values/value-state.ts";
-import {
-  CANNOT_PROVE_SHELL_MESSAGE,
-  EXIT_CONFIRM_TITLE,
-  EXIT_STATE_KEY,
-  EXPLICIT_EXIT_MODE,
-  type ExitTarget,
-} from "../cleanup/cleanup-target.ts";
+import { isRecord, isUnknownArray } from "../../values/value-state.ts";
+import { EXPLICIT_EXIT_MODE, type ExitTarget } from "../cleanup/cleanup-target.ts";
 import type { CleanupCancellation } from "../cleanup/schedule-cleanup.ts";
 import {
   HERDR_PANE_CURRENT,
@@ -23,7 +17,9 @@ import {
   processStartIdentity,
 } from "../session-environment.ts";
 
-const EXIT_STATE_SYMBOL = Symbol.for(EXIT_STATE_KEY);
+const CANNOT_PROVE_SHELL_MESSAGE = "Herdr cannot prove this Pi process belongs to the current shell pane";
+const EXIT_CONFIRM_TITLE = "Exit Pi?";
+const EXIT_STATE_SYMBOL = Symbol.for("pi.harness.explicitExit");
 
 interface ScheduledCleanup {
   readonly scheduled: true;
@@ -85,13 +81,13 @@ export function listDiscardReasons(ctx: ExitContext): string[] {
 }
 
 function isExitCancellation(candidate: unknown): candidate is ExitCancellation {
-  if (!isObjectRecord(candidate)) return false;
+  if (!isRecord(candidate)) return false;
   if (candidate.scheduled === false) return true;
   return candidate.scheduled === true && typeof candidate.cancel === "function";
 }
 
 function isExitState(candidate: unknown): candidate is ExitState {
-  if (!isObjectRecord(candidate)) return false;
+  if (!isRecord(candidate)) return false;
   const hasCounters = typeof candidate.generation === "number";
   const hasFlags = typeof candidate.busy === "boolean" && typeof candidate.requested === "boolean";
   return hasCounters && hasFlags && isExitCancellation(candidate.cancellation);
@@ -110,7 +106,7 @@ function isSamePane(first: PaneIdentity, second: PaneIdentity): boolean {
 }
 
 function readShellPid(processInfo: unknown, pane: string): number {
-  if (!isObjectRecord(processInfo)) throw new Error(CANNOT_PROVE_SHELL_MESSAGE);
+  if (!isRecord(processInfo)) throw new Error(CANNOT_PROVE_SHELL_MESSAGE);
   const shellPid = processInfo.shell_pid;
   if (typeof shellPid !== "number") throw new Error(CANNOT_PROVE_SHELL_MESSAGE);
   const processes = processInfo.foreground_processes;
@@ -119,7 +115,7 @@ function readShellPid(processInfo: unknown, pane: string): number {
   const isNotPiProcess = shellPid !== process.pid;
   const runsPiProcess =
     isUnknownArray(processes) &&
-    processes.some((foregroundProcess) => isObjectRecord(foregroundProcess) && foregroundProcess.pid === process.pid);
+    processes.some((foregroundProcess) => isRecord(foregroundProcess) && foregroundProcess.pid === process.pid);
   if (!isPaneProcessInfo || !hasValidShellPid || !isNotPiProcess || !runsPiProcess) {
     throw new Error(CANNOT_PROVE_SHELL_MESSAGE);
   }

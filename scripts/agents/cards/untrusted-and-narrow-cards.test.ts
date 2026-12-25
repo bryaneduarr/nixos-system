@@ -7,7 +7,6 @@ import {
   emptyCell,
   emptyUsage,
   filledCell,
-  minCardWidth,
   minInnerWidth,
   notSignedInUsage,
   now,
@@ -16,7 +15,7 @@ import {
   wideInnerWidth,
   wideWidth,
 } from "./usage-cards.test-double.ts";
-import { MESSAGE_STATUS_SGR, PROVIDER_ACCENT_SGR, renderUsageCards } from "./usage-cards.ts";
+import { MESSAGE_STATUS_SGR, MIN_CARD_WIDTH, PROVIDER_ACCENT_SGR, renderUsageCards } from "./usage-cards.ts";
 import { BAR_LEVEL_SGR } from "./window-rows.ts";
 
 const narrowClaudeUsage: ProviderUsage = {
@@ -34,19 +33,19 @@ const longMessageUsage: ProviderUsage = {
 
 describe("renderUsageCards widths", () => {
   test("clamps narrow widths to the minimum card width", () => {
-    expect(renderPlain([unplannedClaudeUsage], 20)).toBe(renderPlain([unplannedClaudeUsage], minCardWidth));
+    expect(renderPlain([unplannedClaudeUsage], 20)).toBe(renderPlain([unplannedClaudeUsage], MIN_CARD_WIDTH));
   });
 
   test("moves the countdown below the bar and truncates long labels when the row does not fit", () => {
     const labelAndBar = `Opus we\u2026  ${filledCell.repeat(19)}${emptyCell}   97%`;
     const countdownLine = `${" ".repeat(10)}resets in 3d 4h 12m`;
-    expect(renderPlain([narrowClaudeUsage], minCardWidth)).toBe(
+    expect(renderPlain([narrowClaudeUsage], MIN_CARD_WIDTH)).toBe(
       boxCard(["Claude Code  max", "", labelAndBar, countdownLine], minInnerWidth),
     );
   });
 
   test("wraps long messages inside the card", () => {
-    expect(renderPlain([longMessageUsage], minCardWidth)).toBe(
+    expect(renderPlain([longMessageUsage], MIN_CARD_WIDTH)).toBe(
       boxCard(
         [
           "Claude Code",
@@ -63,7 +62,7 @@ describe("renderUsageCards widths", () => {
 
   test("draws every line of every card at the same visible width", () => {
     const usages = [claudeUsage, unplannedClaudeUsage, notSignedInUsage, emptyUsage];
-    for (const width of [minCardWidth, wideWidth]) {
+    for (const width of [MIN_CARD_WIDTH, wideWidth]) {
       for (const colorEnabled of [false, true]) {
         const output = renderUsageCards({ usages, now, colorEnabled, width });
         const lines = output.split("\n").filter((line) => line !== "");
@@ -133,11 +132,11 @@ describe("renderUsageCards with hostile provider text", () => {
   });
 
   test("shows only the status word when the message is blank after sanitizing", () => {
-    expect(renderPlain([blankMessageUsage], minCardWidth)).toBe(boxCard(["OpenCode Go", "", "error"], minInnerWidth));
+    expect(renderPlain([blankMessageUsage], MIN_CARD_WIDTH)).toBe(boxCard(["OpenCode Go", "", "error"], minInnerWidth));
   });
 
   test("draws hostile text cards with one visible width per line", () => {
-    for (const width of [minCardWidth, wideWidth]) {
+    for (const width of [MIN_CARD_WIDTH, wideWidth]) {
       for (const colorEnabled of [false, true]) {
         const output = renderUsageCards({ usages: hostileUsages, now, colorEnabled, width });
         const lines = output.split("\n").filter((line) => line !== "");

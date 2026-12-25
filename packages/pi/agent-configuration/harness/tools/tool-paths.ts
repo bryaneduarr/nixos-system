@@ -1,6 +1,7 @@
 import { access, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, relative, resolve } from "node:path";
+import { EXISTING_FILE_CODE, hasErrorCode } from "../values/error-codes.ts";
 
 const pathQueues = new Map<string, Promise<void>>();
 const HOME_DIRECTORY_ALIAS = "~";
@@ -45,8 +46,12 @@ export function stripAtPrefix(pathText: string): string {
   return pathText.startsWith("@") ? pathText.slice(1) : pathText;
 }
 
+export function normalizeToolPath(requestedPath: string): string {
+  return expandHome(stripAtPrefix(requestedPath));
+}
+
 export function resolveToolPath(cwd: string, requestedPath: string): string {
-  const path = stripAtPrefix(requestedPath);
+  const path = normalizeToolPath(requestedPath);
   return isAbsolute(path) ? path : resolve(cwd, path);
 }
 
@@ -64,17 +69,10 @@ export function withPathLock<T>(path: string, task: () => Promise<T>): Promise<T
 }
 
 async function nextArtifactId(dir: string): Promise<string> {
-  await mkdir(dir, { recursive: true });
   let max = 0;
-  try {
-    for (const name of await readdir(dir)) {
-      const match = /^(\d+)(?:[.-]|$)/.exec(name);
-      if (match) {
-        max = Math.max(max, Number(match[1]));
-      }
-    }
-  } catch {
-    max = 0;
+  for (const name of await readdir(dir)) {
+    const match = /^(\d+)(?:[.-]|$)/.exec(name);
+    if (match) max = Math.max(max, Number(match[1]));
   }
   return String(max + 1).padStart(4, "0");
 }
@@ -82,8 +80,14 @@ async function nextArtifactId(dir: string): Promise<string> {
 export async function writeArtifact(request: ArtifactWriteRequest): Promise<string> {
   const { cwd, kind, extension, content } = request;
   const dir = join(cwd, WORK_DIR, kind);
-  const id = await nextArtifactId(dir);
-  const path = join(dir, `${id}.${extension}`);
-  await writeFile(path, content, "utf8");
-  return relative(cwd, path);
+  await mkdir(dir, { recursive: true });
+  while (true) {
+    const path = join(dir, `${await nextArtifactId(dir)}.${extension}`);
+    try {
+      await writeFile(path, content, { encoding: "utf8", flag: "wx" });
+      return relative(cwd, path);
+    } catch (error) {
+      if (!hasErrorCode(error, EXISTING_FILE_CODE)) throw error;
+    }
+  }
 }

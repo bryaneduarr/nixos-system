@@ -1,7 +1,7 @@
 import { stripVTControlCharacters } from "node:util";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createHarnessRenderers } from "../../tool-rendering/harness-renderers.ts";
-import { clampLines, headTail, MAX_TEXT_CHARS, MAX_TEXT_LINES, splitLines } from "../../values/text-lines.ts";
+import { previewText, splitLines } from "../../values/text-lines.ts";
 import { RUN_TOOL_NAME } from "../harness-tools.ts";
 import { RUN_DIR, RUN_OUTPUT_EXTENSION, WORK_DIR, writeArtifact } from "../tool-paths.ts";
 import { COMMAND_NOT_FOUND_EXIT_CODE, type ExecResult, runCommand, toToolCancellation } from "../tool-process.ts";
@@ -15,8 +15,6 @@ import {
   type OutputSummary,
   prepareRunArguments,
   prepareRunDirectory,
-  RUN_HEAD_LINES,
-  RUN_TAIL_LINES,
   RunParamsSchema,
   type RunRequest,
 } from "./run-request.ts";
@@ -73,6 +71,15 @@ function summarizeOutput(output: string): OutputSummary {
   return parts.length > 0 ? { found: true, text: parts.join(", ") } : { found: false };
 }
 
+async function saveFullOutput(cwd: string, content: string): Promise<string> {
+  try {
+    const artifact = await writeArtifact({ cwd, kind: RUN_DIR, extension: RUN_OUTPUT_EXTENSION, content });
+    return `Full output:\n${artifact}`;
+  } catch (error) {
+    return `Could not save the full output: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+
 export async function runShell(request: RunRequest): Promise<string> {
   const command = request.command.trim();
   if (!command) return "exit: 2\n\nNo command provided.";
@@ -91,33 +98,12 @@ export async function runShell(request: RunRequest): Promise<string> {
     return header;
   }
 
-  const lines = splitLines(combined);
-  const fitsInline = combined.length <= MAX_TEXT_CHARS && lines.length <= MAX_TEXT_LINES;
-  if (fitsInline) {
-    return `${header}\n\n${combined}`;
-  }
+  const preview = previewText(combined);
+  if (!preview.truncated) return `${header}\n\n${combined}`;
 
-  const artifact = await writeArtifact({
-    cwd: request.cwd,
-    kind: RUN_DIR,
-    extension: RUN_OUTPUT_EXTENSION,
-    content: combined,
-  });
-  const preview = headTail(combined, RUN_HEAD_LINES, RUN_TAIL_LINES).text;
-  const clipped = clampLines(preview, MAX_TEXT_LINES, MAX_TEXT_CHARS).text;
   const summary = summarizeOutput(combined);
-  const omitted = Math.max(0, lines.length - (RUN_HEAD_LINES + RUN_TAIL_LINES));
-
-  return [
-    header,
-    summary.found ? `\n${summary.text}` : "",
-    "",
-    clipped,
-    `\n... ${omitted} lines omitted ...`,
-    `\nFull output:\n${artifact}`,
-  ]
-    .filter((part) => part !== "")
-    .join("\n");
+  const savedOutput = await saveFullOutput(request.cwd, combined);
+  return [header, ...(summary.found ? [summary.text] : []), preview.text, savedOutput].join("\n\n");
 }
 
 async function executeRun(request: ExecuteRunRequest) {

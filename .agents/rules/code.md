@@ -7,7 +7,7 @@ These apply to every language. A rule marked "checked" is enforced by `rule-audi
 - Build only what the task needs: no speculative options, layers or unused settings. Keep validation and error handling.
 - Prefer Nix over scripts, Bash for short glue, and TypeScript run by Bun for parsing, state or branching. No new Python (checked).
 - Keep the main flow readable from top to bottom. Extract a function when its name explains something, not to forward a call.
-- Declare values once and keep them immutable. Leave nothing unused.
+- Declare values once and keep them immutable. Leave nothing unused. A script or module that no other file names is reported (checked).
 
 ## Files and folders
 
@@ -35,7 +35,7 @@ These apply to every language. A rule marked "checked" is enforced by `rule-audi
 
 ## Docs and text
 
-- Docs live in `docs/`, short, with a diagram where it helps. Update the affected page in the same change, and write about the present, not about what was removed.
+- Docs live in `docs/`, short, with a diagram where it helps. Update the affected page in the same change, and write about the present, not about what was removed. A rejected option goes in [decisions](../../docs/decisions.md).
 - Text for people follows the [writing skill](../skills/writing/SKILL.md).
 - Examples use neutral values such as `example@example.com`.
 
@@ -48,6 +48,8 @@ These apply to every language. A rule marked "checked" is enforced by `rule-audi
 
 - Test behavior that can break: decisions, data changes, process control and fixed bugs. Skip constants and plain settings.
 - Tests never activate the system or touch real user state.
+- See each new test fail once, by breaking the code. A test takes at most 5 s and waits for a condition, not for a fixed time. A virtual machine is only for what stubs cannot show.
+- The [add-feature skill](../skills/add-feature/SKILL.md) lists the edge cases to cover by default.
 
 ## Neovim
 

@@ -1,5 +1,6 @@
 repo_root="$(git rev-parse --show-toplevel)"
 server_env="$repo_root/apps/server/.env"
+saved_env="$server_env.worktree-original"
 
 is_port_block_free() {
   local offset
@@ -50,25 +51,36 @@ write_next_launcher() {
   chmod 755 "$launcher"
 }
 
-restore_worktree() {
-  local app
-  if [[ ! -d "$runtime_dir" ]]; then
+recover_from_killed_run() {
+  if [[ ! -e "$saved_env" && ! -L "$saved_env" ]]; then
     return
   fi
+  if [[ -e "$server_env" && ! -L "$server_env" ]]; then
+    echo "Both $server_env and $saved_env exist. Keep the right one and delete the other." >&2
+    exit 1
+  fi
+  mv -fT "$saved_env" "$server_env"
+}
+
+restore_worktree() {
+  local app
   for app in client web admin; do
     remove_next_launcher "$app"
     ln -s "$next_binary" "$(next_launcher "$app")"
   done
 
-  remove_link "$server_env"
-  case "$env_state" in
-    link) ln -s "$original_env_target" "$server_env" ;;
-    file) mv "$runtime_dir/original.env" "$server_env" ;;
-  esac
+  if [[ "$(readlink "$server_env")" == "$runtime_dir/server.env" ]]; then
+    unlink "$server_env"
+  fi
+  if [[ -e "$saved_env" || -L "$saved_env" ]]; then
+    mv -T "$saved_env" "$server_env"
+  fi
 
   remove_link "$runtime_dir/server.env"
   rmdir "$runtime_dir" 2>/dev/null || true
 }
+
+recover_from_killed_run
 
 base_port=3000
 while ! is_port_block_free "$base_port"; do
@@ -97,15 +109,6 @@ if [[ -z "$env_source" ]]; then
 fi
 
 runtime_dir="$(mktemp -d "${TMPDIR:-/tmp}/worktree-dev.XXXXXX")"
-if [[ -L "$server_env" && -e "$server_env" ]]; then
-  env_state="link"
-  original_env_target="$(readlink "$server_env")"
-elif [[ -f "$server_env" ]]; then
-  env_state="file"
-  cp "$server_env" "$runtime_dir/original.env"
-else
-  env_state="missing"
-fi
 
 export PORT="$server_port"
 export SERVER_URL="http://localhost:$server_port"
@@ -122,9 +125,14 @@ sed -i \
   -e "s#^PORT=.*#PORT=$PORT#" \
   "$runtime_dir/server.env"
 
-trap restore_worktree EXIT INT TERM HUP
+trap restore_worktree EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-remove_link "$server_env"
+if [[ -e "$server_env" || -L "$server_env" ]]; then
+  mv -T "$server_env" "$saved_env"
+fi
 ln -s "$runtime_dir/server.env" "$server_env"
 
 write_next_launcher client "$client_port"

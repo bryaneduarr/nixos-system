@@ -126,6 +126,9 @@ run_bun() {
   case "$*" in
     "add --cwd "* | "add --global "*)
       pause
+      if [[ "${TEST_FAILURE:-}" == killed-tools ]]; then
+        kill -KILL 0
+      fi
       for package in "$@"; do
         if is_broken "${package%@*}"; then
           echo "error: $package failed to resolve" >&2

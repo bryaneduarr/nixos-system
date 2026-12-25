@@ -4,7 +4,6 @@ set -euo pipefail
 
 script_directory="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(cd -- "$script_directory/../.." && pwd)"
-flake_ref="path:$repo_root"
 
 source "$script_directory/select-target.sh"
 source "$script_directory/steps/run-display.sh"

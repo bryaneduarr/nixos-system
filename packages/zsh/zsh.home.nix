@@ -10,7 +10,6 @@ in
 {
   imports = [
     ./history.nix
-    ./aliases.nix
     ./plugins.nix
     ./environment.nix
     ./functions.nix
@@ -18,10 +17,13 @@ in
     ./matugen.nix
   ];
 
-  options.custom.zsh.enable = lib.mkEnableOption "zsh with Powerlevel10k, zplug plugins, and shell functions";
+  options.custom.zsh.enable = lib.mkEnableOption "zsh with the Powerlevel10k prompt, plugins, and aliases";
 
   config = lib.mkIf cfg.enable {
-    programs.zsh.enable = true;
+    programs.zsh = {
+      enable = true;
+      shellAliases = import ../command-line-tools/shell-aliases.nix;
+    };
 
     home = {
       packages = [ pkgs.zsh-powerlevel10k ];

@@ -46,6 +46,7 @@ select_installed_packages() {
   fi
   if ((${#unknown[@]} > 0)); then
     print_unknown_packages "${unknown[@]}" >&3
+    touch "$run_directory/unknown-names"
     exit 2
   fi
   sort -u "$run_directory/selected" >"$run_directory/installed"

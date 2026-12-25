@@ -1,4 +1,4 @@
-import { existsSync, lstatSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { createSourceFile, type SourceFile } from "./source-file.ts";
 
@@ -25,9 +25,12 @@ function listPaths(root: string): readonly string[] {
 }
 
 export function readProject(root: string): Project {
-  const paths = [...new Set(listPaths(root))]
-    .filter((path) => path !== "" && existsSync(join(root, path)) && lstatSync(join(root, path)).isFile())
-    .sort();
+  const realRoot = realpathSync(root);
+  const isOwnFile = (path: string): boolean => {
+    const fullPath = join(realRoot, path);
+    return existsSync(fullPath) && realpathSync(fullPath) === fullPath && lstatSync(fullPath).isFile();
+  };
+  const paths = [...new Set(listPaths(root))].filter((path) => isOwnFile(path)).sort();
   const files = paths.flatMap((path) => {
     const text = readFileSync(join(root, path), "utf8");
     return text.includes(NULL_BYTE) ? [] : [createSourceFile(path, text)];

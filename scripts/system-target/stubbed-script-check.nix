@@ -5,6 +5,16 @@
 let
   inherit (pkgs) lib;
 
+  scriptsSource = lib.fileset.toSource {
+    root = ../.;
+    fileset = lib.fileset.unions [
+      ./.
+      ../agents/agents-dependencies.nix
+      ../rule-audit/rule-audit-checks.nix
+      ../update-all-packages
+    ];
+  };
+
   stubbedCommands = [
     "ast-grep"
     "biome"
@@ -57,12 +67,14 @@ let
       } ${running} ${default} ${lib.escapeShellArg (lib.escapeShellArgs command)} ${lib.escapeShellArgs environment}
     '';
 
-  check =
-    pkgs.runCommand "stubbed-script-check"
+  checkCase =
+    name: case:
+    pkgs.runCommand "stubbed-script-${name}"
       {
         nativeBuildInputs = [
           pkgs.diffutils
           pkgs.gawk
+          pkgs.gitMinimal
           pkgs.gnugrep
           pkgs.gnutar
           pkgs.gzip
@@ -78,14 +90,19 @@ let
         done
         chmod +x "$stubs"/*
         patchShebangs "$stubs"
-        scripts_source=${../.}
+        scripts_source=${scriptsSource}
         t3code_installer=${../../packages/t3code/install.sh}
         bun_sources=${../../packages/bun}
         source ${./run-stubbed-case.sh}
 
-        ${lib.concatStrings (lib.mapAttrsToList runCase cases)}
-        jq -s add results/*.json > "$out"
+        ${runCase name case}
+        cp "results/${name}.json" "$out"
       '';
+
+  check = pkgs.runCommand "stubbed-script-check" {
+    nativeBuildInputs = [ pkgs.jq ];
+    results = lib.mapAttrsToList checkCase cases;
+  } "jq -s add $results > $out";
 
   results = builtins.fromJSON (builtins.readFile "${check}");
   failures = lib.filterAttrs (

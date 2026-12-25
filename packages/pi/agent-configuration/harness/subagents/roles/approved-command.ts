@@ -1,13 +1,11 @@
 import { defineTool } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
 import { runCommand, toToolCancellation } from "../../tools/tool-process.ts";
-import { clampLines } from "../../values/text-lines.ts";
+import { previewText } from "../../values/text-lines.ts";
 import { toValueState, type ValueState } from "../../values/value-state.ts";
 import { APPROVED_COMMAND_TOOL } from "./task-roles.ts";
 
 const APPROVED_COMMAND_TIMEOUT_MS = 120_000;
-const APPROVED_COMMAND_MAX_OUTPUT_CHARS = 6000;
-const APPROVED_COMMAND_MAX_OUTPUT_LINES = 160;
 const APPROVED_COMMAND_REFUSED_EXIT_CODE = 126;
 
 const ApprovedCommandParams = Type.Object({
@@ -48,14 +46,14 @@ export async function runApprovedCommand(input: RunApprovedCommandInput): Promis
   const outputParts = [result.stdout, result.stderr].filter(Boolean);
   const separator = result.stdout && result.stderr ? "\n" : "";
   const rawOutput = outputParts.join(separator).trimEnd();
-  const bounded = clampLines(rawOutput, APPROVED_COMMAND_MAX_OUTPUT_LINES, APPROVED_COMMAND_MAX_OUTPUT_CHARS);
+  const preview = previewText(rawOutput);
   const outputLines = [`exit: ${result.code}`];
 
   const isKilledByOtherCause = result.killed && !result.timedOut;
   if (result.timedOut) outputLines.push("timed out");
   if (isKilledByOtherCause) outputLines.push("terminated");
-  if (bounded.text) outputLines.push(`\n${bounded.text}`);
-  if (bounded.truncated) outputLines.push("\n[output truncated]");
+  if (preview.text) outputLines.push(`\n${preview.text}`);
+  if (preview.truncated) outputLines.push("\n[output truncated]");
 
   return {
     text: outputLines.join("\n"),

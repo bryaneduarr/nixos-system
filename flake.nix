@@ -126,18 +126,35 @@
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
+          target = self.nixosConfigurations.${if system == "x86_64-linux" then "nixos" else "wsl-aarch64"};
+          targetPkgs = target.pkgs;
           ruleAuditChecks = pkgs.callPackage ./scripts/rule-audit/rule-audit-checks.nix {
             repository = self;
           };
         in
         {
+          agents = pkgs.callPackage ./packages/bun/bun-project-check.nix { } {
+            name = "agents";
+            projectRoot = ./scripts/agents;
+            dependencies = pkgs.callPackage ./scripts/agents/agents-dependencies.nix { };
+          };
           pi = pkgs.callPackage ./packages/pi/pi-check/pi-check.nix { };
+          pi-live-session = targetPkgs.callPackage ./packages/pi/pi-check/live-session/live-session.nix {
+            homeFiles = target.config.home-manager.users.bryaneduarr.home.file;
+          };
           inherit (ruleAuditChecks) rule-audit repository-rules;
         }
       );
 
-      packages = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (system: {
-        pi-tools = nixpkgs.legacyPackages.${system}.callPackage ./packages/pi/pi-tools/pi-tools.nix { };
-      });
+      packages = lib.genAttrs [ "x86_64-linux" "aarch64-linux" ] (
+        system:
+        let
+          inherit (nixpkgs.legacyPackages.${system}) callPackage;
+        in
+        {
+          check-code = callPackage ./scripts/check-code/check-code-package.nix { };
+          pi-tools = callPackage ./packages/pi/pi-tools/pi-tools.nix { };
+        }
+      );
     };
 }

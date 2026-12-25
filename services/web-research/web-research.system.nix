@@ -72,7 +72,7 @@ in
     virtualisation.oci-containers = {
       backend = "docker";
       containers.crawl4ai = {
-        image = "docker.io/unclecode/crawl4ai:0.9.4@sha256:9021b3cb5c6f12570bbcd5395638495e0a06969b3148e377b953d174af2ebc9b";
+        image = "docker.io/unclecode/crawl4ai:0.9.7@sha256:4164cb5aa9e5541c9ed1ddc68e76080c6faf1224e0f3594fca1aedaaacf7be8c";
         ports = [ "127.0.0.1:11235:11235" ];
         environmentFiles = [ "${secretsDir}/crawl4ai.env" ];
         extraOptions = [ "--shm-size=1g" ];

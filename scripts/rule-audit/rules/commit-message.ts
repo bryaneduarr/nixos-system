@@ -3,7 +3,8 @@ const MAXIMUM_BODY_LINE = 72;
 const COMMIT_TYPES = "feat|fix|refactor|perf|style|docs|test|build|ci|chore|revert";
 const TITLE = new RegExp(`^(${COMMIT_TYPES})(\\([a-z0-9][a-z0-9 ,./-]*\\))?!?: \\S.*[^.\\s]$`);
 const GIT_WRITTEN_TITLE = /^(Merge |Revert "|fixup! |squash! )/;
-const ATTRIBUTION = /^co-authored-by:.*(claude|anthropic|openai|gpt|copilot|codex|gemini)|generated with/im;
+const AI_NAME = String.raw`\b(claude|anthropic|openai|(chat)?gpt|copilot|codex|gemini|ai)\b`;
+const ATTRIBUTION = new RegExp(`^[a-z-]+-by:.*${AI_NAME}|\\bgenerated (with|by)\\W+${AI_NAME}`, "im");
 const SCISSORS = /^# -+ >8 -+$[\s\S]*/m;
 const GIT_COMMENT_LINE = /^#.*\n?/gm;
 

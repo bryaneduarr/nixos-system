@@ -1,14 +1,18 @@
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
+import type { Readable } from "node:stream";
 import type { Static, TSchema } from "typebox";
 import { Value } from "typebox/value";
 
 const NO_TIMEOUT_MS = 0;
-const MAX_CAPTURE_BYTES = 32 * 1024 * 1024;
+const MAX_CAPTURE_CHARS = 32 * 1024 * 1024;
 const CHILD_STDIO: ["ignore", "pipe", "pipe"] = ["ignore", "pipe", "pipe"];
 const KILL_SIGNAL = "SIGKILL";
+const PIPE_CLOSE_GRACE_MS = 200;
 const EXIT_CODE_UNKNOWN = 1;
 const EXIT_CODE_KILLED = 124;
 export const COMMAND_NOT_FOUND_EXIT_CODE = 127;
+
+const runningChildren = new Set<CapturedProcess>();
 
 type ExecCommand =
   | { readonly form: "shell"; readonly shellLine: string }
@@ -17,6 +21,8 @@ type ExecCommand =
 export type ToolCancellation =
   | { readonly kind: "abortable"; readonly signal: AbortSignal }
   | { readonly kind: "uncancellable" };
+
+type CapturedProcess = ChildProcessByStdio<null, Readable, Readable>;
 
 interface ExecRequest {
   readonly cwd: string;
@@ -49,6 +55,36 @@ export function parseJsonLine<Schema extends TSchema>(line: string, schema: Sche
   }
 }
 
+function killProcessGroup(child: CapturedProcess): void {
+  if (child.pid === undefined) return;
+  try {
+    process.kill(-child.pid, KILL_SIGNAL);
+  } catch {
+    child.kill(KILL_SIGNAL);
+  }
+}
+
+function killRunningChildren(): void {
+  for (const child of runningChildren) killProcessGroup(child);
+}
+
+function trackChild(child: CapturedProcess): () => void {
+  if (runningChildren.size === 0) process.on("exit", killRunningChildren);
+  runningChildren.add(child);
+  return () => {
+    runningChildren.delete(child);
+    if (runningChildren.size === 0) process.off("exit", killRunningChildren);
+  };
+}
+
+function stopChild(child: CapturedProcess): void {
+  killProcessGroup(child);
+  setTimeout(() => {
+    child.stdout.destroy();
+    child.stderr.destroy();
+  }, PIPE_CLOSE_GRACE_MS);
+}
+
 export async function runCommand(request: ExecRequest): Promise<ExecResult> {
   const { command, cwd, timeoutMs, cancellation } = request;
 
@@ -57,16 +93,19 @@ export async function runCommand(request: ExecRequest): Promise<ExecResult> {
       command.form === "argv"
         ? spawn(command.argv[0], command.argv.slice(1), {
             cwd,
+            detached: true,
             shell: false,
             env: process.env,
             stdio: CHILD_STDIO,
           })
         : spawn(command.shellLine, {
             cwd,
+            detached: true,
             shell: true,
             env: process.env,
             stdio: CHILD_STDIO,
           });
+    const untrackChild = trackChild(child);
 
     let stdout = "";
     let stderr = "";
@@ -79,13 +118,13 @@ export async function runCommand(request: ExecRequest): Promise<ExecResult> {
         ? setTimeout(() => {
             timedOut = true;
             killed = true;
-            child.kill(KILL_SIGNAL);
+            stopChild(child);
           }, timeoutMs)
         : undefined;
 
     const onAbort = () => {
       killed = true;
-      child.kill(KILL_SIGNAL);
+      stopChild(child);
     };
 
     if (cancellation.kind === "abortable") {
@@ -97,15 +136,16 @@ export async function runCommand(request: ExecRequest): Promise<ExecResult> {
     }
 
     const cleanup = () => {
+      untrackChild();
       if (timer) clearTimeout(timer);
       if (cancellation.kind === "abortable") cancellation.signal.removeEventListener("abort", onAbort);
     };
 
-    child.stdout.on("data", (chunk: Buffer) => {
-      if (stdout.length < MAX_CAPTURE_BYTES) stdout += chunk.toString();
+    child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+      if (stdout.length < MAX_CAPTURE_CHARS) stdout += chunk;
     });
-    child.stderr.on("data", (chunk: Buffer) => {
-      if (stderr.length < MAX_CAPTURE_BYTES) stderr += chunk.toString();
+    child.stderr.setEncoding("utf8").on("data", (chunk: string) => {
+      if (stderr.length < MAX_CAPTURE_CHARS) stderr += chunk;
     });
 
     const finish = (result: ExecResult) => {
