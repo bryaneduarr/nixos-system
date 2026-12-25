@@ -46,7 +46,7 @@ usage() {
   cat <<'USAGE'
 agent-chrome: real, headed Chrome instances for AI agents.
 
-  agent-chrome start [NAME] [--url URL] [--background] [--ephemeral] [--clone-from SRC]
+  agent-chrome start [NAME] [--url URL] [--background] [--clone-from SRC] [--ephemeral [--owner PID]]
   agent-chrome stop [NAME | --all] [--purge]
   agent-chrome list
   agent-chrome status [NAME]
@@ -56,6 +56,7 @@ agent-chrome: real, headed Chrome instances for AI agents.
   agent-chrome gc
 
 NAME defaults to $AGENT_CHROME_INSTANCE, then "default".
+--owner closes the ephemeral browser when process PID ends.
 USAGE
 }
 
@@ -70,7 +71,8 @@ case "$command_name" in
   url) show_instance_url "$@" ;;
   show) open_instance_window "$@" ;;
   gc) remove_dead_ephemeral_instances ;;
-  stop-when-process-exits) stop_when_process_exits "$@" ;;
+  run-ephemeral) run_ephemeral_instance "$@" ;;
+  remove-ephemeral-state) remove_ephemeral_state "$@" ;;
   help | -h | --help) usage ;;
   *) fail "unknown command '$command_name' (try: agent-chrome help)" ;;
 esac

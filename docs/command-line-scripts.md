@@ -28,9 +28,11 @@ flowchart LR
 ## agent-chrome
 
 - Claude Code, OpenCode and Pi rewrite their own settings files. Activation therefore merges the two MCP servers into those files instead of replacing them.
-- `chrome-isolated` deletes its browser when the session ends. A program may kill the MCP server without warning, so a second process waits for that and cleans up.
+- A temporary browser is the user service `agent-chrome-<name>`, outside the agent's process tree and systemd scope, because ending an agent can kill everything in both. The service waits for its owner, the MCP server, and closes Chrome and deletes its profile when the owner ends in any way.
+- Without a connected monitor, Chrome waits for one forever before it opens its port. Meanwhile it and the compositor use processor time without stopping. `agent-chrome start` therefore gives up after 20 seconds, before MCP clients do at 30, and closes that Chrome.
 - T3 Code runs agents in their own user namespace, where `ss` cannot name processes outside it. `agent-chrome stop` therefore finds a browser by its command line.
-- `agent-chrome list` asks every recorded instance whether it runs, which takes about 6 ms each. Records of stopped temporary instances pile up after a crash or restart; `agent-chrome gc` removes them.
+- The test starts real Chrome in a virtual machine, so it needs KVM: `nix eval --impure --json --file scripts/agent-chrome/agent-chrome.test.nix`.
+- `agent-chrome list` asks every recorded instance whether it runs, which takes about 6 ms each. A crash of the whole system leaves records of temporary instances behind; `agent-chrome gc` removes them.
 
 ## worktree-dev
 

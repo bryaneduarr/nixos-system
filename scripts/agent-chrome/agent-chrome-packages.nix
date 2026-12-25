@@ -11,6 +11,7 @@
   procps,
   rsync,
   stdenvNoCC,
+  systemd,
   util-linux,
   writeShellApplication,
 }:
@@ -20,6 +21,7 @@ let
     ./instance-registry.sh
     ./start-instance.sh
     ./stop-instance.sh
+    ./ephemeral/ephemeral-instance.sh
     ./agent-chrome.sh
   ];
 
@@ -58,6 +60,7 @@ let
       jq
       procps
       rsync
+      systemd
       util-linux
     ];
     runtimeEnv.AGENT_CHROME_BIN = lib.getExe google-chrome;
@@ -73,7 +76,6 @@ in
       agentChrome
       coreutils
       nodejs
-      util-linux
     ];
     runtimeEnv.AGENT_CHROME_MCP_ENTRY = "${chromeDevtoolsMcp}/lib/chrome-devtools-mcp.js";
     text = builtins.readFile ./agent-chrome-mcp.sh;

@@ -15,4 +15,5 @@ in
   desktopInstallsEverything = builtins.all (path: desktop.home.file ? ${path}) installedPaths;
   wslInstallsNothing = !(wsl.home.file ? ".local/bin/agent-chrome");
   registersMcpServers = desktop.home.activation ? registerAgentChromeMcpServers;
+  leavesNoBrowserBehind = import ./ephemeral/leftover-browsers.test.nix;
 }
