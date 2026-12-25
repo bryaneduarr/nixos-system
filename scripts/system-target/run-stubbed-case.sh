@@ -20,13 +20,15 @@ write_fixtures() {
   cp -r "$scripts_source" "$repo/scripts"
   chmod -R u+w "$repo"
   printf '{ }\n' >"$repo/flake.nix"
+  git -C "$repo" init --quiet
+  printf 'private.nix\n' | tee "$repo/.gitignore" >"$repo/private.nix"
   source "$repo/scripts/update-all-packages/testing/update-fixtures.sh"
   write_pin_files
   write_installed_tools
 }
 
 fingerprint_files() {
-  (cd "$home" && find . -path ./.cache -prune -o -type f -exec sha256sum {} +) | sort
+  (cd "$home" && find . \( -path ./.cache -o -name .git \) -prune -o -type f -exec sha256sum {} +) | sort
 }
 
 list_changed_files() {

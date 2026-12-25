@@ -26,8 +26,9 @@ Options such as `--show-trace`, `--impure`, `--offline`, `--keep-going`, `--max-
 
 ## When something goes wrong
 
-- The raw output of the last run is in `~/.cache/nixos-system/last-run.log`.
+- The raw output of the last run is in `~/.cache/nixos-system/last-run.log`, and that of the run before in `previous-run.log`.
 - A failed check or build changes nothing on the running system.
+- Only one `nrs` or `nfu` runs at a time. A second one stops at once and changes nothing.
 - Ctrl+C stops at once, except during Activate. A half finished switch is worse than a late stop, so that step ends first. A tool whose files are being replaced at that moment is finished too.
 - Every package updates on its own. When one fails, `nfu` still updates the others, names the failed one with the reason, and ends with an error.
 - `nfu` works on copies and writes the files of a group to the checkout only when that group was updated and built. If you edited one of those files meanwhile, it keeps your version.
@@ -72,7 +73,7 @@ Some packages offer one program per processor and system library and let Bun cho
 ## Why it works this way
 
 - `nrs` and `nfu` run their scripts from the checkout, because they build and change the working copy. Moving `rebuild.sh` or `update-all-packages.sh` breaks the commands that are already installed.
-- `nix path-info --derivation` evaluates the system because Nix remembers its result, so an unchanged checkout is recognized at once. `nix eval` starts over every time. The check reads a copy without `node_modules`, which Nix would otherwise read and hash at every run.
+- `nix path-info --derivation` evaluates the system because Nix remembers its result, so an unchanged checkout is recognized at once. `nix eval` starts over every time. The check reads a copy without the files Git ignores: `node_modules` would be read and hashed at every run, and private files would reach the Nix store, which every user can read.
 - GitHub limits how often its API answers. `nfu` reads the commit feeds and release pages instead, which have no such limit.
 - `nfu` keeps the packages Bun downloaded. The daily cleanup empties that cache.
 - The new system activates itself with its own `nixos-rebuild`, so an old machine does not need to know the newest options.

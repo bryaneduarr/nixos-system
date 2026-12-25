@@ -2,6 +2,14 @@
 start_run() {
   log_file="$HOME/.cache/nixos-system/last-run.log"
   mkdir -p "${log_file%/*}"
+  exec {run_lock}>"${log_file%/*}/run.lock"
+  if ! flock --nonblock "$run_lock"; then
+    printf 'Another nrs or nfu is running. Nothing was changed.\n' >&2
+    exit 1
+  fi
+  if [[ -s "$log_file" ]]; then
+    mv -f "$log_file" "${log_file%/*}/previous-run.log"
+  fi
   : >"$log_file"
   run_directory="$(mktemp -d "${TMPDIR:-/tmp}/nixos-system.XXXXXX")"
   progress_file="$run_directory/progress"
@@ -63,11 +71,11 @@ run_step() {
   fi
 
   if [[ "$step_must_finish" == true ]]; then
-    "$@" </dev/null >>"$log_file" 2>&1 &
+    "$@" </dev/null >>"$log_file" 2>&1 {run_lock}>&- &
     step_pid=$!
   else
     set -m
-    "$@" </dev/null >>"$log_file" 2>&1 &
+    "$@" </dev/null >>"$log_file" 2>&1 {run_lock}>&- &
     step_pid=$!
     set +m
     step_group="$step_pid"

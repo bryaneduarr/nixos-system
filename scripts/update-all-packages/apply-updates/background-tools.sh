@@ -27,7 +27,7 @@ start_tool_updates() {
   report_progress "checking tools"
   cp "$progress_file" "$run_directory/tool-progress"
   set -m
-  apply_tool_updates </dev/null >"$run_directory/tools.log" 2>&1 &
+  apply_tool_updates </dev/null >"$run_directory/tools.log" 2>&1 {run_lock}>&- &
   tools_group=$!
   set +m
 }
@@ -51,6 +51,11 @@ stop_background_work() {
 wait_for_tool_updates() {
   local status
   until [[ -e "$run_directory/tools-status" ]]; do
+    if ! kill -0 "$tools_group" 2>/dev/null && [[ ! -e "$run_directory/tools-status" ]]; then
+      record_failure Tools "the update was killed before it finished"
+      cat "$run_directory/tools.log"
+      return 0
+    fi
     cp "$run_directory/tool-progress" "$progress_file"
     sleep 0.1
   done
