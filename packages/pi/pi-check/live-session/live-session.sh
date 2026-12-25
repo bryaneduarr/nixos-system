@@ -7,6 +7,7 @@ readonly columns=130
 readonly rows=36
 readonly wait_steps=150
 readonly pi_status_line="think:off"
+readonly shell_prompt="bash-"
 
 workspace="$(mktemp -d /tmp/pi-live.XXXXXX)"
 export HOME="$workspace/home"
@@ -109,6 +110,7 @@ wait_until "Herdr opens a pane" pane_count_is 1
 herdr tab create --no-focus >/dev/null
 wait_until "Herdr opens a second tab" pane_count_is 2
 
+wait_for_text "$shell_prompt"
 type_line "pi --model fake/fake"
 wait_for_text "$pi_status_line"
 wait_until "Pi reports itself to Herdr" pi_is_registered
