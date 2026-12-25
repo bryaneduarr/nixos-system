@@ -8,7 +8,7 @@ import {
   type TerminalStream,
 } from "./terminal-output.ts";
 
-const REFRESH_SECONDS = 60;
+export const REFRESH_SECONDS = 60;
 const REFRESH_MILLISECONDS = REFRESH_SECONDS * 1000;
 
 export const WATCH_FOOTER_TEXT = `refreshes every ${REFRESH_SECONDS}s, ${QUIT_KEY} to quit`;

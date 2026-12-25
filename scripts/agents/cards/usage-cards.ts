@@ -17,7 +17,7 @@ import {
 } from "./card-text.ts";
 import { buildWindowRows, type CardRenderOptions } from "./window-rows.ts";
 
-const MIN_CARD_WIDTH = 40;
+export const MIN_CARD_WIDTH = 40;
 const CARD_PADDING_WIDTH = 2;
 const CARD_BORDER_WIDTH = 2;
 
