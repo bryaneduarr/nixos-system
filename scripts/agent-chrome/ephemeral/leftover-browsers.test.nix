@@ -1,5 +1,5 @@
 let
-  flake = builtins.getFlake ("path:" + toString ../../..);
+  flake = import ../../../scripts/verify/checkout-flake.nix;
   inherit (flake.nixosConfigurations.nixos) pkgs;
   inherit (pkgs) lib;
   inherit (pkgs.callPackage ../agent-chrome-packages.nix { }) agentChrome agentChromeMcp;

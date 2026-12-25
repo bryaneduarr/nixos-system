@@ -17,7 +17,7 @@
 }:
 let
   commandFiles = [
-    ../port-in-use.sh
+    ../port-in-use/port-in-use.sh
     ./instance-registry.sh
     ./start-instance.sh
     ./stop-instance.sh
@@ -27,11 +27,11 @@ let
 
   chromeDevtoolsMcp = stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "chrome-devtools-mcp";
-    version = "1.11.0";
+    version = "1.17.0";
 
     src = fetchurl {
       url = "https://registry.npmjs.org/chrome-devtools-mcp/-/chrome-devtools-mcp-${finalAttrs.version}.tgz";
-      hash = "sha512-CytJ/5tnzrS+J/74be2P5aCOsS/mmGRHys/Si+IYC4ucrbnWAmES/dYdxGJjeUCECRcoFUilZAysdjlwqUjXIA==";
+      hash = "sha512-ak40ip3Q5hp9U45Dta4nKM1rmG1PhKO66JoQvR1jCdfqK8m/HWPxEhXC9LZT4VVenAUkNjkfnYCjrisX53rHPg==";
     };
 
     nativeBuildInputs = [
@@ -78,6 +78,6 @@ in
       nodejs
     ];
     runtimeEnv.AGENT_CHROME_MCP_ENTRY = "${chromeDevtoolsMcp}/lib/chrome-devtools-mcp.js";
-    text = builtins.readFile ./agent-chrome-mcp.sh;
+    text = builtins.readFile ./mcp-servers/agent-chrome-mcp.sh;
   };
 }

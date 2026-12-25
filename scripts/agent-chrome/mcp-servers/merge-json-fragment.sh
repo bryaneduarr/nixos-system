@@ -12,6 +12,10 @@ if ! jq empty "$target_file" 2>/dev/null; then
   exit 0
 fi
 
+if jq -es '.[0] == (.[0] * .[1])' "$target_file" "$fragment_file" >/dev/null; then
+  exit 0
+fi
+
 temporary_file="$(mktemp "$target_file.XXXXXX")"
 jq -s '.[0] * .[1]' "$target_file" "$fragment_file" >"$temporary_file"
 chmod --reference="$target_file" "$temporary_file"

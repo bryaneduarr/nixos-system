@@ -29,7 +29,7 @@ in
       }) installedFiles;
 
       activation.registerAgentChromeMcpServers = lib.hm.dag.entryAfter [ "writeBoundary" ] (
-        import ./register-mcp-servers.nix {
+        import ./mcp-servers/register-mcp-servers.nix {
           command = "${homeDirectory}/${mcpCommandPath}";
           inherit homeDirectory lib pkgs;
         }
