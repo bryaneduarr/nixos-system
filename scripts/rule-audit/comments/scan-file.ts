@@ -1,4 +1,5 @@
-import { scanCss, scanHashConfig, scanKdl, scanMarkdown, scanNothing } from "./scan-config.ts";
+import { scanCss, scanHashConfig, scanIni, scanKdl, scanMarkdown, scanNothing, scanSlashCss } from "./scan-config.ts";
+import { scanJq } from "./scan-jq.ts";
 import { scanLua } from "./scan-lua.ts";
 import { scanNix } from "./scan-nix.ts";
 import { scanScript } from "./scan-script.ts";
@@ -11,16 +12,19 @@ const SCANNERS: readonly (readonly [RegExp, ScanSource])[] = [
   [/\.(sh|bash|zsh|fish|envrc)$/, scanShell],
   [/\.lua$/, scanLua],
   [/\.kdl$/, scanKdl],
-  [/\.(css|scss|rasi)$/, scanCss],
+  [/\.css$/, scanCss],
+  [/\.(scss|rasi)$/, scanSlashCss],
+  [/\.jq$/, scanJq],
+  [/\.(ini|editorconfig|gitconfig)$/, scanIni],
   [/\.(md|html|svg|xml)$/, scanMarkdown],
-  [/\.(toml|ya?ml|ini|conf|cfg|desktop|service)$|(^|\/)\.[\w-]+(ignore|attributes|config|rc)$/, scanHashConfig],
+  [/\.(toml|ya?ml|conf|cfg|desktop|service)$|(^|\/)\.[\w-]+(ignore|attributes|config|rc)$/, scanHashConfig],
 ];
 
 const SHEBANG = /^#!.*(sh|bash|zsh|fish)\b/;
 
 const TOOL_COMMENTS: readonly RegExp[] = [
   /^#\s*shellcheck\s+\w+=/,
-  /^#\s*(syntax|nosemgrep|deadnix: skip|shfmt:|vim?:|-\*-)/,
+  /^#\s*(syntax\s*=|nosemgrep|deadnix: skip|shfmt:|vim?:|-\*-)/,
   /^#(compdef|autoload)\b/,
   /^(\/\/|\/\*)\s*(biome-ignore|@ts-expect-error|@ts-check|@ts-ignore|@ts-nocheck)/,
   /^\/\/\/\s*<reference/,
@@ -36,6 +40,6 @@ export function scanFile(path: string, text: string): ScannedSource {
 }
 
 export function isToolComment(comment: Comment): boolean {
-  const isShebang = comment.text.startsWith("#!");
+  const isShebang = comment.start === 0 && comment.text.startsWith("#!");
   return isShebang || TOOL_COMMENTS.some((pattern) => pattern.test(comment.text));
 }

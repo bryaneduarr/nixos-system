@@ -4,6 +4,7 @@ import { findDuplicates } from "../rules/duplicate-rules.ts";
 import type { Finding } from "../rules/finding.ts";
 import { checkPaths, readFolder } from "../rules/path-rules.ts";
 import { checkText } from "../rules/text-rules.ts";
+import { findUnusedFiles } from "../rules/unused-files.ts";
 import type { Project } from "./read-project.ts";
 
 const EXEMPTIONS_PATH = "scripts/rule-audit/exemptions.ts";
@@ -17,6 +18,7 @@ export function auditProject(project: Project, exemptions: readonly Exemption[])
     ...checkPaths(project.paths),
     ...project.files.flatMap((file) => [...checkText(project.root, file), ...checkCode(file)]),
     ...findDuplicates(project.files, project.paths),
+    ...findUnusedFiles(project.files),
   ];
   const matchers = exemptions.map((exemption) => ({ exemption, glob: new Bun.Glob(exemption.paths) }));
   const used = new Set<Exemption>();

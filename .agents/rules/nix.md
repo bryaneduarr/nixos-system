@@ -12,7 +12,7 @@ scripts/<tool>/      Standalone commands packaged by Nix.
 nvim/                Neovim Lua, linked by packages/neovim.
 ```
 
-- A feature's modules are `<name>/<name>.system.nix` and `<name>/<name>.home.nix`. The flake imports both into every target, so each does nothing until enabled. Other files must not use those suffixes.
+- A feature's modules are `<name>/<name>.system.nix` and `<name>/<name>.home.nix`. The flake imports both into every target, so each does nothing until enabled. Other files must not use those suffixes, because the flake would never load them (checked).
 - When a feature has both, the system module declares the options and the home module reads them through `osConfig`.
 - Import files by their full path. Never import `.agents/` into a module.
 
@@ -36,6 +36,6 @@ nvim/                Neovim Lua, linked by packages/neovim.
 
 ## Before finishing
 
-- `check-code` runs `nixfmt`, `statix`, `deadnix` and `nil`. Evaluate every target and the nearby `*.test.nix` files.
+- `verify.sh` evaluates every target, runs `nixfmt`, `statix`, `deadnix` and `nil`, and runs each `*.test.nix` file. A Nix test loads the flake through `scripts/verify/checkout-flake.nix` and evaluates to `true`.
 - For a refactor, compare the `drvPath` of each target before and after, and explain any difference.
-- The flake sees only files Git tracks. Run `git add` on new files first.
+- The flake sees only files Git tracks. Run `git add --intent-to-add` on new files first.

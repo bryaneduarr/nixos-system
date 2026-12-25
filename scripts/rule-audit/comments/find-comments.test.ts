@@ -31,6 +31,16 @@ describe("shell comments", () => {
     expect(commentsIn("a.sh", "cat <<EOF\n# body\nEOF\n# real\n")).toEqual(["# real"]);
   });
 
+  test("are found after quotes and words that look like syntax", () => {
+    expect(commentsIn("a.sh", `echo "\${name:-user's}" "\${list[0]:+it's}" # one\nls # two\n`)).toEqual([
+      "# one",
+      "# two",
+    ]);
+    expect(commentsIn("a.sh", `echo "\${x#'}'}" # one\n`)).toEqual(["# one"]);
+    expect(commentsIn("a.sh", 'x="$(grep case file)"\n# one\n')).toEqual(["# one"]);
+    expect(commentsIn("a.sh", 'x="$(if case $y in a) true ;; esac; then ls; fi)" # one\n')).toEqual(["# one"]);
+  });
+
   test("are found by shebang when a file has no extension", () => {
     expect(commentsIn("bin/tool", "#!/usr/bin/env bash\n# note\n")).toEqual(["#!/usr/bin/env bash", "# note"]);
     expect(commentsIn("words.txt", "# note\n")).toEqual([]);
@@ -47,6 +57,15 @@ describe("Nix comments", () => {
   test("include shell comments inside indented strings", () => {
     const text = `buildPhase = ''\n  # note\n  echo "$#" ''\${x#y} \${pkgs.a}/b#c '''# text'''\n'';\n`;
     expect(commentsIn("a.nix", text)).toEqual(["# note"]);
+  });
+
+  test("leave the shebang of an embedded script alone", () => {
+    expect(commentsIn("a.nix", "text = ''\n  #!/bin/sh\n  #!note\n'';")).toEqual(["#!note"]);
+  });
+
+  test("do not read lua inside another word as the language", () => {
+    expect(commentsIn("a.nix", "evaluateTargets = ''\n  # note\n  ls --all\n'';")).toEqual(["# note"]);
+    expect(commentsIn("a.nix", "extraLuaConfig = ''\n  -- note\n'';")).toEqual(["-- note"]);
   });
 
   test("follow the language of the embedded text", () => {
@@ -78,6 +97,13 @@ describe("TypeScript comments", () => {
     expect(commentsIn("a.ts", "if (ready) { run(); }\nreturn /[//]/.test(x);\n")).toEqual([]);
   });
 
+  test("are found after a pattern that follows a condition, and after a counter", () => {
+    expect(commentsIn("a.ts", "if (x) /'/.test(y); // one\n")).toEqual(["// one"]);
+    expect(commentsIn("a.ts", "while (read(x)) /[/'\"]/.exec(y); // one\n")).toEqual(["// one"]);
+    expect(commentsIn("a.ts", "count++ / 2; // one\ncount-- / 2; // two\n")).toEqual(["// one", "// two"]);
+    expect(commentsIn("a.ts", "a + /'/.source; // one\n")).toEqual(["// one"]);
+  });
+
   test("are found in JSON", () => {
     expect(commentsIn("tsconfig.json", '{ "a": "//b" } // note\n')).toEqual(["// note"]);
   });
@@ -94,6 +120,25 @@ describe("other formats", () => {
     expect(commentsIn("a.kdl", text)).toEqual(["// one", "/* two */", "/-c 1"]);
   });
 
+  test("CSS skips quoted text, and its dialects have line comments", () => {
+    expect(commentsIn("a.css", `a { content: '"'; } /* one */\nb { content: "'"; } /* two */\n`)).toEqual([
+      "/* one */",
+      "/* two */",
+    ]);
+    expect(commentsIn("a.css", "a { b: url(https://example.com//c); }\n")).toEqual([]);
+    expect(commentsIn("a.scss", "a { b: url(https://example.com/c); } // one\n")).toEqual(["// one"]);
+    expect(commentsIn("a.rasi", "// one\n* { a: 1; }\n")).toEqual(["// one"]);
+  });
+
+  test("jq finds comments but not strings", () => {
+    const text = '# one\n.a | "# no \\(.b | "# no" # two\n) # no" # three\n';
+    expect(commentsIn("a.jq", text)).toEqual(["# one", "# two", "# three"]);
+  });
+
+  test("INI finds both comment marks at the start of a line", () => {
+    expect(commentsIn("a.ini", "; one\n# two\na = b ; c\n")).toEqual(["; one", "# two"]);
+  });
+
   test("hash formats and Markdown", () => {
     expect(commentsIn("a.toml", 'color = "# no" # one\n')).toEqual(["# one"]);
     expect(commentsIn(".gitignore", "# one\n*#\n")).toEqual(["# one"]);
@@ -106,11 +151,19 @@ describe("isToolComment", () => {
     const kept = [
       "#!/usr/bin/env bash",
       "# shellcheck disable=SC2154",
+      "# syntax=docker/dockerfile:1",
       "// biome-ignore lint/a: why",
       "---@type string",
     ];
-    const removed = ["# shellcheck complains here", "// see biome-ignore", "-- note", "/** Reads things. */"];
+    const removed = [
+      "# shellcheck complains here",
+      "# syntax here is subtle",
+      "// see biome-ignore",
+      "-- note",
+      "/** Reads things. */",
+    ];
     expect(kept.filter((text) => isToolComment({ start: 0, text }))).toEqual(kept);
     expect(removed.filter((text) => isToolComment({ start: 0, text }))).toEqual([]);
+    expect(isToolComment({ start: 8, text: "#! text" })).toBe(false);
   });
 });

@@ -1,11 +1,18 @@
 import { scanCss, scanHashConfig, scanKdl, scanNothing } from "./scan-config.ts";
 import { scanLua } from "./scan-lua.ts";
 import { scanShell } from "./scan-shell.ts";
-import { createScanRecord, findEnd, findLineEnd, type ScannedSource, type ScanSource } from "./scanned-source.ts";
+import {
+  type Comment,
+  createScanRecord,
+  findEnd,
+  findLineEnd,
+  type ScannedSource,
+  type ScanSource,
+} from "./scanned-source.ts";
 
 const EMBEDDED_LANGUAGES: readonly (readonly [RegExp, ScanSource])[] = [
   [/\b(description|longDescription|message)\s*=\s*$/, scanNothing],
-  [/lua/i, scanLua],
+  [/(?<![a-zA-Z])lua|Lua/, scanLua],
   [/\.css|\bstyle\b/i, scanCss],
   [/\.kdl/, scanKdl],
   [/\.(conf|toml|ini|ya?ml|desktop|service)\b|extraConfig|\bprofileExtra\b/, scanHashConfig],
@@ -60,7 +67,13 @@ export function scanNix(text: string): ScannedSource {
       }
     }
     const embedded = content.join("");
-    record.addEmbeddedComments(start + 2, selectEmbeddedScanner(text, start, embedded)(embedded).comments);
+    const { comments } = selectEmbeddedScanner(text, start, embedded)(embedded);
+    const shebangStart = embedded.search(/\S/);
+    const isShebang = (comment: Comment): boolean => comment.start === shebangStart && comment.text.startsWith("#!");
+    record.addEmbeddedComments(
+      start + 2,
+      comments.filter((comment) => !isShebang(comment)),
+    );
     return index + 2;
   };
 

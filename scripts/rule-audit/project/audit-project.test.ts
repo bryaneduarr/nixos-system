@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { auditProject, selectFindings } from "./audit-project.ts";
@@ -11,8 +11,8 @@ let root = tmpdir();
 beforeEach(() => {
   root = mkdtempSync(join(tmpdir(), "rule-audit-"));
   mkdirSync(join(root, "a/b"), { recursive: true });
-  writeFileSync(join(root, "a/one.sh"), "# note\n");
-  writeFileSync(join(root, "a/b/two.sh"), "ls\n# note\n");
+  writeFileSync(join(root, "a/one.sh"), "# note\nsource b/two.sh\n");
+  writeFileSync(join(root, "a/b/two.sh"), "ls\n# note\nsource ../one.sh\n");
 });
 
 afterEach(() => rmSync(root, { recursive: true }));
@@ -46,6 +46,11 @@ describe("auditProject", () => {
     expect(selectFindings(findings, ["ab/"])).toHaveLength(1);
   });
 
+  test("reads a linked folder only once", () => {
+    symlinkSync("a", join(root, "linked"));
+    expect(readProject(root).paths).toEqual(["a/b/two.sh", "a/one.sh"]);
+  });
+
   test("skips files Git ignores", () => {
     runGit(root, ["init", "--quiet"]);
     writeFileSync(join(root, ".gitignore"), "b/\n");
@@ -66,6 +71,37 @@ describe("rule-audit", () => {
     expect(runProgram("--commit-message", "message").exitCode).toBe(0);
     writeFileSync(join(root, "message"), "keep it\n\nThe reason.\n");
     expect(runProgram("--commit-message", "message").exitCode).toBe(1);
+  });
+
+  test("checks the commit messages of a range", () => {
+    const commit = (message: string): string => {
+      const identity = [
+        "-c",
+        "user.name=Example",
+        "-c",
+        "user.email=example@example.com",
+        "-c",
+        "commit.gpgsign=false",
+      ];
+      return runGit(root, [...identity, "commit", "--quiet", "--allow-empty", "--no-verify", "-m", message]);
+    };
+    runGit(root, ["init", "--quiet"]);
+    commit("not checked");
+    commit("fix: keep it\n\nThe reason.");
+    expect(runProgram("--commits", "HEAD~1..HEAD").exitCode).toBe(0);
+    commit("update it\n\nThe reason.");
+    const { exitCode, output } = runProgram("--commits", "HEAD~2..HEAD");
+    expect(exitCode).toBe(1);
+    expect(output).toContain(`${runGit(root, ["log", "-1", "--format=%h"]).trim()}:1  [commit-message]  title is not`);
+    expect(output).toContain("rule-audit: 1 finding(s)");
+  });
+
+  test("counts findings per area and rule", () => {
+    const { exitCode, output } = runProgram("--summary", "a");
+    expect(exitCode).toBe(1);
+    expect(output).toContain("     1  a/one.sh\n");
+    expect(output).toContain("     2  comment\n");
+    expect(output).not.toContain("[comment]");
   });
 
   test("rejects unknown options and paths", () => {
