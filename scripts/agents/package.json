@@ -10,7 +10,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/bun": "1.4.3",
-    "knip": "6.43.0"
+    "@types/bun": "1.5.0",
+    "knip": "6.58.0"
   }
 }

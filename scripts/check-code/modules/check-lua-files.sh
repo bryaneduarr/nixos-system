@@ -12,6 +12,8 @@ check_lua_files() {
     project=$(find_owning_directory .luarc.json "$(dirname "$file")")
     if [[ -z $project ]]; then
       note_unchecked "$file has no .luarc.json project"
+    elif [[ ! -d "${XDG_DATA_HOME:-$HOME/.local/share}/nvim/lazy" ]]; then
+      note_unchecked "lua-language-server for $file (start nvim once to install its plugins)"
     else
       lua_projects+=("$project")
     fi
