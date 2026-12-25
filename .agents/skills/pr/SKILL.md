@@ -7,7 +7,7 @@ description: "Write a short, clear pull request body: what it does, how it works
 
 A reviewer who has never seen the code should understand the change in about a minute. Read the diff against the base first, and state only what the diff, the commits and the task show. Writing the body does not allow pushing or publishing.
 
-The title is `<type>(<scope>): <summary>`, at most 70 characters.
+The title is `<type>(<scope>): <summary>`, at most 50 characters.
 
 ```markdown
 ## What it does

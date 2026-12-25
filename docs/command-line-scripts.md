@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | `agents` | Shows how much of the Claude Code and OpenCode Go limits is left | [scripts/agents](../scripts/agents) |
 | `agent-chrome` | Starts real Chrome windows for agents, each with its own profile and port | [scripts/agent-chrome](../scripts/agent-chrome) |
+| `evidence` | Shows logs and takes pictures of the desktop or of a terminal program, without `sudo`. See [checks](checks.md#see-what-happened) | [scripts/evidence](../scripts/evidence) |
 | `worktree-dev` | Runs the development servers of a Git worktree on free ports | [scripts/worktree-dev](../scripts/worktree-dev) |
 | `onedrive` | Starts, stops and checks the OneDrive mount | [packages/onedrive](../packages/onedrive) |
 | `t3code-install`, `t3code-update` | Install T3 Code, or update it | [packages/t3code](../packages/t3code) |
@@ -27,16 +28,16 @@ flowchart LR
 
 ## agent-chrome
 
-- Claude Code, OpenCode and Pi rewrite their own settings files. Activation therefore merges the two MCP servers into those files instead of replacing them.
+- Claude Code, OpenCode and Pi rewrite their own settings files. Activation therefore merges the two MCP servers into those files instead of replacing them, and writes nothing when they are already there.
 - A temporary browser is the user service `agent-chrome-<name>`, outside the agent's process tree and systemd scope, because ending an agent can kill everything in both. The service waits for its owner, the MCP server, and closes Chrome and deletes its profile when the owner ends in any way.
 - Without a connected monitor, Chrome waits for one forever before it opens its port. Meanwhile it and the compositor use processor time without stopping. `agent-chrome start` therefore gives up after 20 seconds, before MCP clients do at 30, and closes that Chrome.
 - T3 Code runs agents in their own user namespace, where `ss` cannot name processes outside it. `agent-chrome stop` therefore finds a browser by its command line.
-- The test starts real Chrome in a virtual machine, so it needs KVM: `nix eval --impure --json --file scripts/agent-chrome/agent-chrome.test.nix`.
+- The test starts real Chrome in a virtual machine, so it needs KVM: `nix eval --impure --json --file scripts/agent-chrome/ephemeral/leftover-browsers.test.nix`.
 - `agent-chrome list` asks every recorded instance whether it runs, which takes about 6 ms each. A crash of the whole system leaves records of temporary instances behind; `agent-chrome gc` removes them.
 
 ## worktree-dev
 
-While it runs, `apps/server/.env` links to a temporary copy with the chosen ports, and the `next` commands of the apps use those ports. Both are put back when it ends, also after Ctrl-C.
+While it runs, `apps/server/.env` links to a temporary copy with the chosen ports, and the `next` commands of the apps use those ports. Both are put back when it ends, also after Ctrl-C. The original waits next to it as `.env.worktree-original`. If the command was killed, the next run puts that file back first.
 
 ## OneDrive
 

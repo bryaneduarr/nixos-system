@@ -8,11 +8,17 @@ One flake builds the NixOS desktop `nixos` and the WSL targets `wsl-x86_64` and 
 | [Nix rules](.agents/rules/nix.md) | The task touches `.nix` files or adds a feature |
 | [TypeScript rules](.agents/rules/typescript.md) | The task touches `.ts` files |
 | [Docs](docs/README.md) | You need how something fits together or why a workaround exists |
+| [Decisions](docs/decisions.md) | You are about to change a design, a tool or a dependency |
+| [add-feature](.agents/skills/add-feature/SKILL.md) | The task adds or changes behavior |
 | `.agents/skills/<name>/SKILL.md` | Its description matches the task |
 
 ## Check your work
 
-`bash scripts/rule-audit/rule-audit.sh [paths]` enforces every rule a script can detect and prints the fix. `check-code [paths]` adds the linters of each language. [Checks](docs/checks.md) lists the rest. Fix what they report, and never weaken a check to pass it.
+`bash scripts/verify/verify.sh` runs every check in 10 to 20 seconds and shows all failures at once. Run it before you report a change as done. While you work, give it part of a name, such as `verify.sh herdr`, or run `bash scripts/rule-audit/rule-audit.sh [paths]`, which prints the fix for each broken rule. [Checks](docs/checks.md) explains the rest. Fix what they report, and never weaken a check to pass it.
+
+After a change to a service, the account or activation, run `bash scripts/verify/boot-check/boot-check.sh nixos` too. It starts the whole system in a virtual machine in about 20 seconds, without `sudo`.
+
+Look at the result as well: `evidence system` shows logs and failed services, `evidence terminal <command>` and `evidence screen` take pictures, and none of them needs `sudo`. [See what happened](docs/checks.md#see-what-happened) lists the right one for each case.
 
 ## Work
 
